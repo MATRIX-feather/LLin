@@ -1,15 +1,15 @@
 #!/bin/bash
 
 readonly DIR="${1:-???}"
-RUNTIME="${2:-net8.0}"
+RUNTIME="${2:-net10.0}"
 
 readonly COPYONLY="${COPYONLY:-false}" # TRUE if we should not create zip archive
 readonly ARCHIVE # Name of the zip archive
 
 if [ "${RUNTIME}" == "windows" ];then
-    RUNTIME="net8.0-windows10.0.22621.0";
+    RUNTIME="net10.0-windows10.0.22621.0";
 elif [ "${RUNTIME}" == "android" ];then
-    RUNTIME="net8.0-android";
+    RUNTIME="net10.0-android";
 fi
 
 readonly RUNTIME

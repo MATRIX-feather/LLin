@@ -117,7 +117,7 @@ public partial class TestSceneSongPlayerScreenBase : OsuTestScene
 
     private void screenSwitch(IScreen lastscreen, IScreen newscreen)
     {
-        if (newscreen is OsuScreen osuScreen && osuScreen.BackButtonVisibility.Value)
+        if (newscreen is OsuScreen osuScreen)
             backButton.Show();
         else
             backButton.Hide();

@@ -67,9 +67,9 @@ public partial class NewSongSelectHandler : AbstractScreenHandler
                 }
             ];
 
-            var buttonFlowField = screenFooter.GetType().GetField("buttonsFlow", flag);
+            var buttonFlowField = screenFooter.GetType().GetField("leftButtonsFlow", flag);
             if (buttonFlowField is null)
-                throw new NullDependencyException("Field 'buttonsFlow' not found in ScreenFooter!");
+                throw new NullDependencyException("Field 'leftButtonsFlow' not found in ScreenFooter!");
 
             if (buttonFlowField.GetValue(screenFooter) is not FillFlowContainer<ScreenFooterButton> flowContainer)
                 throw new NullDependencyException("The button flow is not a valid FillFlowContainer!");
