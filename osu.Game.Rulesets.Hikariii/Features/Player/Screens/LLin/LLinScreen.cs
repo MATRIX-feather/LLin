@@ -481,8 +481,6 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
 
         public bool HideBusy(DrawableHikariiiPlugin pl)
         {
-            if (!loadingList.Contains(pl)) return false;
-
             loadingList.Remove(pl);
 
             // workaround: Dispose时会对loadingIndicator作变换，如果我们不在更新线程上，则不要执行
@@ -494,8 +492,6 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
 
         public bool ShowBusy(DrawableHikariiiPlugin pl)
         {
-            if (loadingList.Contains(pl)) return false;
-
             loadingList.Add(pl);
             Schedule(loadingIndicator.Show);
 
@@ -706,7 +702,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
                     Name = "覆盖层",
                     Children =
                     [
-                        new GlobalScrollAdjustsVolume()
+                        new ScrollAdjustsVolume()
                     ]
                 }
             ];

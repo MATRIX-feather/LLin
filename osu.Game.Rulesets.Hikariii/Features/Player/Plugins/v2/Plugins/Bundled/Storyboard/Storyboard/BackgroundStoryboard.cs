@@ -9,20 +9,19 @@ using osu.Game.Storyboards.Drawables;
 
 namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.Storyboard.Storyboard
 {
-    [LongRunningLoad]
-    public partial class BackgroundStoryboard : BeatmapSkinProvidingContainer
+    public partial class BackgroundStoryboardContainer : BeatmapSkinProvidingContainer
     {
         public IFrameBasedClock RunningClock;
         private DrawableStoryboard drawableStoryboard;
 
-        private readonly WorkingBeatmap working;
+        public readonly WorkingBeatmap BindingBeatmap;
         //private readonly int id;
 
-        public BackgroundStoryboard(WorkingBeatmap beatmap)
+        public BackgroundStoryboardContainer(WorkingBeatmap beatmap)
             : base(beatmap.Skin)
         {
             //id = beatmap.BeatmapInfo.ID;
-            working = beatmap;
+            BindingBeatmap = beatmap;
         }
 
         [BackgroundDependencyLoader]
@@ -30,7 +29,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
         {
             //Logging.Log($"{id} - 创建{working}的故事版", LoggingTarget.Performance);
 
-            drawableStoryboard = working.Storyboard.CreateDrawable();
+            drawableStoryboard = BindingBeatmap.Storyboard.CreateDrawable();
             drawableStoryboard.Clock = RunningClock;
 
             //Logging.Log($"{id} - 加载{working}", LoggingTarget.Performance);

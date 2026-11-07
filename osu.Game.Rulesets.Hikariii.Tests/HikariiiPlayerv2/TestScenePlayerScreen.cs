@@ -89,6 +89,8 @@ public partial class TestSceneSongPlayerScreenBase : OsuTestScene
             }
         });
 
+        Dependencies.Cache(new OverlayColourProvider(OverlayColourScheme.Pink));
+
         screenFooter = new ScreenStackFooter(stack, new ScreenFooter.BackReceptor())
         {
             BackButtonPressed = stack.Exit
