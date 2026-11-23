@@ -7,6 +7,8 @@ using osu.Framework.IO.Stores;
 using osu.Framework.Platform;
 using osu.Framework.Screens;
 using osu.Game.Database;
+using osu.Game.Graphics;
+using osu.Game.Graphics.Sprites;
 using osu.Game.Graphics.UserInterface;
 using osu.Game.Input;
 using osu.Game.Overlays;
@@ -28,6 +30,7 @@ public partial class TestSceneSongPlayerScreenBase : OsuTestScene
     private BackButton backButton = null!;
     private ScreenStackFooter screenFooter = null!;
     protected HikariiiPluginHub PluginHub;
+    private OsuSpriteText statusText;
 
     protected LLinScreen? CurrentLLin { get; set; }
 
@@ -107,6 +110,16 @@ public partial class TestSceneSongPlayerScreenBase : OsuTestScene
         Dependencies.CacheAs(typeof(BeatmapStore), beatmapStore);
         this.Add(beatmapStore);
 
+        this.statusText = new OsuSpriteText
+        {
+            Text = "nya",
+            Anchor = Anchor.Centre,
+            Origin = Anchor.Centre,
+            Font = OsuFont.GetFont(size: 36),
+            Depth = 5
+        };
+        this.Add(statusText);
+
         //AddGame(gameInstance = new OsuGame());
         AddStep("Push player", pushPlayer);
 
@@ -136,10 +149,14 @@ public partial class TestSceneSongPlayerScreenBase : OsuTestScene
         while (stack.CurrentScreen != null)
             stack.Exit();
 
+        statusText?.Text = "Pushing player...";
+
         var next = new LLinScreen();
+        next.OnLoadComplete += _ => statusText?.Text = "player loaded";
         stack.Push(CurrentLLin = next);
         next.Exiting += () =>
         {
+            statusText?.Text = "Player exit.";
             if (CurrentLLin == next)
                 CurrentLLin = null;
         };
