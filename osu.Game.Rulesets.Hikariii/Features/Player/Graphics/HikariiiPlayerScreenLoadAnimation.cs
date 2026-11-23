@@ -18,7 +18,7 @@ using osuTK.Graphics;
 
 namespace osu.Game.Rulesets.Hikariii.Features.Player.Graphics;
 
-public partial class HikariiiLoadAnimation : InputBlockingContainer
+public partial class HikariiiPlayerScreenLoadAnimation : InputBlockingContainer
 {
     private FillFlowContainer descriptionContainer = null!;
     private Container movingContainer = null!;
@@ -30,7 +30,7 @@ public partial class HikariiiLoadAnimation : InputBlockingContainer
     private OsuSpriteText titleText = null!;
     private OsuSpriteText nowPlayingText = null!;
 
-    public HikariiiLoadAnimation()
+    public HikariiiPlayerScreenLoadAnimation()
     {
         RelativeSizeAxes = Axes.Both;
         RelativePositionAxes = Axes.Both;

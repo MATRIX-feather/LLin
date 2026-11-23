@@ -35,6 +35,10 @@ namespace osu.Game.Rulesets.Hikariii.Localisation.LLin
 
         public static LocalisableString Okay => new TranslatableString(getKey(@"okay"), "Okay");
 
+        public static LocalisableString ComponentLoading(LocalisableString componentName) => new TranslatableString(getKey(@"component_loading"), @"{0} is loading its contents:", componentName);
+
+        public static LocalisableString ComponentLoadingMany(int count) => new TranslatableString(getKey(@"component_loading_many"), @"{0} plugin(s) are loading their components", count);
+
         private static string getKey(string key) => $@"{prefix}:{key}";
     }
 }

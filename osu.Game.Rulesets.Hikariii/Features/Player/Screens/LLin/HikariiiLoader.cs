@@ -33,7 +33,7 @@ public partial class HikariiiLoader : OsuScreen
         this.createScreen = createScreen;
         this.Depth = -100;
 
-        this.enterExitAnimation = new HikariiiLoadAnimation();
+        this.enterExitAnimation = new HikariiiPlayerScreenLoadAnimation();
         this.loadingSpinner = new LoadingIndicator
         {
             Anchor = Anchor.BottomCentre,
@@ -46,7 +46,7 @@ public partial class HikariiiLoader : OsuScreen
     }
 
     protected LLinScreen? TargetScreen;
-    private readonly HikariiiLoadAnimation enterExitAnimation;
+    private readonly HikariiiPlayerScreenLoadAnimation enterExitAnimation;
     private readonly BindableBool enableEnterLeaveAnimation = new(true);
     private readonly LoadingIndicator loadingSpinner;
 
