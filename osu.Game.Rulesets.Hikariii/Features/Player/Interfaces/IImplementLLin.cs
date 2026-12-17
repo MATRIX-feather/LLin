@@ -257,13 +257,13 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Interfaces
         /// </summary>
         /// <param name="drawableHikariiiPlugin">The request source</param>\
         /// <returns>FALSE if the player already knows that this plugin is busy, otherwise TRUE</returns>
-        bool ShowBusy(DrawableHikariiiPlugin drawableHikariiiPlugin);
+        void ShowBusy(DrawableHikariiiPlugin drawableHikariiiPlugin, string componentID, LocalisableString description);
 
         /// <summary>
         /// Tell the player that the given source is no longer busy
         /// </summary>
         /// <param name="drawableHikariiiPlugin">The request source</param>
         /// <returns>FALSE if the player already knows that this plugin is **NOT** busy, otherwise TRUE</returns>
-        bool HideBusy(DrawableHikariiiPlugin drawableHikariiiPlugin);
+        void HideBusy(DrawableHikariiiPlugin drawableHikariiiPlugin, string componentID);
     }
 }

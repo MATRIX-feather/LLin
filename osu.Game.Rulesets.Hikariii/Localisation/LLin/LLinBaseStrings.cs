@@ -37,7 +37,9 @@ namespace osu.Game.Rulesets.Hikariii.Localisation.LLin
 
         public static LocalisableString ComponentLoading(LocalisableString componentName) => new TranslatableString(getKey(@"component_loading"), @"{0} is loading its contents:", componentName);
 
-        public static LocalisableString ComponentLoadingMany(int count) => new TranslatableString(getKey(@"component_loading_many"), @"{0} plugin(s) are loading their components", count);
+        public static LocalisableString ComponentLoadingMany(int count) => new TranslatableString(getKey(@"component_loading_many"), @"{0} loading tasks running", count);
+
+        public static LocalisableString LoadingPluginX(LocalisableString pluginName) => new TranslatableString(getKey(@"loading_plugin_x"), @"Loading plugin: {0}", pluginName);
 
         private static string getKey(string key) => $@"{prefix}:{key}";
     }

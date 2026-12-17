@@ -57,4 +57,13 @@
     <data name="okay" xml:space="preserve">
         <value>好</value>
     </data>
+    <data name="component_loading" xml:space="preserve">
+        <value>{0} 正在加载内容</value>
+    </data>
+    <data name="component_loading_many" xml:space="preserve">
+        <value>{0} 个加载任务进行中</value>
+    </data>
+    <data name="loading_plugin_x" xml:space="preserve">
+        <value>加载插件: {0}</value>
+    </data>
 </root>

@@ -1,4 +1,5 @@
 using System.Threading;
+using System.Threading.Tasks;
 using osu.Framework.Allocation;
 using osu.Framework.Bindables;
 using osu.Framework.Graphics;
@@ -7,6 +8,7 @@ using osu.Game.Beatmaps;
 using osu.Game.Localisation;
 using osu.Game.Overlays;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.Storyboard.Storyboard;
+using osu.Game.Rulesets.Hikariii.Localisation.LLin.Plugins;
 using osu.Game.Screens.Play;
 using osuTK;
 
@@ -66,13 +68,9 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
                     Player.RequestBlackBackground(this);
             };
 
-            Player.ShowBusy(this);
-            var initialStoryboard = CreateStoryboard(Player.Beatmap.Value);
-            LoadComponent(initialStoryboard);
-            onStoryboardLoaded(initialStoryboard, Player.Beatmap.Value);
-            Player.HideBusy(this);
+            reloadStoryboardAsync(Player.Beatmap.Value).Wait(); // We want to wait for storyboard to load, this looks good.
 
-            Player.OnBeatmapChanged(reloadStoryboardAsync, this);
+            Player.OnBeatmapChanged(b => _ = reloadStoryboardAsync(b), this);
             Player.OnSeek += Seek;
 
             AddInternal(epilepsyWarning);
@@ -107,6 +105,8 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
                 Alpha = 0.1f
             };
         }
+
+        public override bool HasExitAnimation => true;
 
         public override void PlayExit()
         {
@@ -144,7 +144,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
         {
             storyboardCancellationTokenSource?.Cancel();
             storyboardCancellationTokenSource = null;
-            Player.HideBusy(this);
+            Player.HideBusy(this, "storyboard");
         }
 
         private CancellationTokenSource? storyboardCancellationTokenSource;
@@ -154,19 +154,19 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
         /// Otherwise, load synchronously.
         /// </summary>
         /// <param name="newBeatmap"></param>
-        private void reloadStoryboardAsync(WorkingBeatmap newBeatmap)
+        private async Task reloadStoryboardAsync(WorkingBeatmap newBeatmap)
         {
-            Player.ShowBusy(this);
-
             exitCurrentStoryboard();
             cancelStoryboardLoad(true);
 
+            Player.ShowBusy(this, "storyboard", StoryboardSupportStrings.LoadingStoryboard(newBeatmap.Metadata.GetDisplayTitleRomanisable()));
+
             storyboardCancellationTokenSource = new CancellationTokenSource();
 
-            LoadComponentAsync(CreateStoryboard(newBeatmap),
+            await LoadComponentAsync(CreateStoryboard(newBeatmap),
                 d => onStoryboardLoaded(d, newBeatmap), storyboardCancellationTokenSource.Token).ContinueWith(task =>
             {
-                Schedule(() => Player.HideBusy(this));
+                Schedule(() => Player.HideBusy(this, "storyboard"));
             });
         }
 

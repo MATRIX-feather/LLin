@@ -1,11 +1,13 @@
 using osu.Framework.Allocation;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
+using osu.Framework.Graphics.Shapes;
 using osu.Game.Graphics.UserInterfaceV2;
 using osu.Game.Overlays;
 using osu.Game.Rulesets.Hikariii.Features.Player.Graphics;
 using osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin;
 using osu.Game.Tests.Visual;
+using osuTK.Graphics;
 
 namespace osu.Game.Rulesets.Hikariii.Tests.HikariiiPlayerv2;
 
@@ -58,7 +60,7 @@ public partial class TestBusyIndicator : OsuTestScene
         AddSliderStep("Hue", 0, 360, 127, h => colorProvider.HueColour.Value = h);
         AddStep("Toggle Visibility", () =>
         {
-            if (indicator.IsPresent)
+            if (indicator.State.Value == Visibility.Visible)
                 indicator.Hide();
             else
                 indicator.Show();

@@ -14,13 +14,15 @@ using osuTK;
 
 namespace osu.Game.Rulesets.Hikariii.Features.Player.Graphics;
 
-public partial class BusyIndicator : CompositeDrawable
+public partial class BusyIndicator : VisibilityContainer
 {
     private Box backgroundBox = null!;
     private FillFlowContainer contentFillFlow = null!;
     private LoadingSpinner loadingSpinner = null!;
     protected OsuSpriteText ComponentName = null!;
     protected TextFlowContainer ContentDescription = null!;
+
+    protected override bool StartHidden => true;
 
     [Resolved]
     private CustomColourProvider colourProvider { get; set; } = null!;
@@ -91,18 +93,18 @@ public partial class BusyIndicator : CompositeDrawable
         this.ContentDescription.Text = contentDescription;
     }
 
-    public override void Hide()
-    {
-        contentFillFlow.AutoSizeAxes = Axes.None;
-        contentFillFlow.Size = new Vector2(0);
-        this.FadeOut(300, Easing.OutQuint);
-    }
-
-    public override void Show()
+    protected override void PopIn()
     {
         contentFillFlow.Size = new Vector2(1);
         contentFillFlow.AutoSizeAxes = Axes.Both;
         this.FadeIn(300, Easing.OutQuint);
+    }
+
+    protected override void PopOut()
+    {
+        contentFillFlow.AutoSizeAxes = Axes.None;
+        contentFillFlow.Size = new Vector2(0);
+        this.FadeOut(300, Easing.OutQuint);
     }
 
     private void updateColor(ValueChangedEvent<float> obj)
@@ -117,6 +119,7 @@ public partial class BusyIndicator : CompositeDrawable
 
     protected override void LoadComplete()
     {
+        base.LoadComplete();
         loadingSpinner.Show();
     }
 }

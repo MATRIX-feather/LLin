@@ -10,6 +10,7 @@ using osu.Framework.Allocation;
 using osu.Framework.Audio;
 using osu.Framework.Bindables;
 using osu.Framework.Configuration;
+using osu.Framework.Development;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Audio;
 using osu.Framework.Graphics.Containers;
@@ -477,25 +478,66 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
 
         #region 插件加载、卸载
 
-        private readonly List<object> loadingList = new List<object>();
+        private readonly List<DrawableHikariiiPlugin> trackingBusyList = new();
 
-        public bool HideBusy(DrawableHikariiiPlugin pl)
+        public void HideBusy(DrawableHikariiiPlugin pl, string componentID)
         {
-            loadingList.Remove(pl);
-
-            // workaround: Dispose时会对loadingIndicator作变换，如果我们不在更新线程上，则不要执行
-            if (loadingList.Count == 0)
-                Schedule(loadingIndicator.Hide);
-
-            return true;
+            // We seem to calling HideBusy and ShowBusy everywhere except on the Update thread.
+            // Before I figured out how to resolve this, let's schedule the function if not on update thread.
+            if (!ThreadSafety.IsUpdateThread)
+                Schedule(() => hideBusyPrivate(pl, componentID));
+            else
+                hideBusyPrivate(pl, componentID);
         }
 
-        public bool ShowBusy(DrawableHikariiiPlugin pl)
+        private void hideBusyPrivate(DrawableHikariiiPlugin pl, string componentID)
         {
-            loadingList.Add(pl);
-            Schedule(loadingIndicator.Show);
+            if (!ThreadSafety.IsUpdateThread)
+                throw new Exception($"Not on update thread: We are on {Thread.CurrentThread.Name}");
 
-            return true;
+            trackingBusyList.Remove(pl);
+
+            string? sessionPluginID = sessionPluginManager.LookupID(pl);
+            if (sessionPluginID == null)
+                return;
+
+            string busyID = $"{sessionPluginID}/{componentID}";
+
+            busyIndicator.RemoveBusy(busyID);
+            if (trackingBusyList.Count == 0)
+                busyIndicator.Hide();
+        }
+
+        public void ShowBusy(DrawableHikariiiPlugin pl, string componentID, LocalisableString description)
+        {
+            // See HideBusy
+            if (!ThreadSafety.IsUpdateThread)
+                Schedule(() => showBusyPrivate(pl, componentID, description));
+            else
+                showBusyPrivate(pl, componentID, description);
+        }
+
+        private void showBusyPrivate(DrawableHikariiiPlugin pl, string componentID, LocalisableString description)
+        {
+            if (!ThreadSafety.IsUpdateThread)
+                throw new Exception($"Not on update thread: We are on {Thread.CurrentThread.Name}");
+
+            string? sessionPluginID = sessionPluginManager.LookupID(pl);
+            if (sessionPluginID == null)
+                return;
+
+            string busyID = $"{sessionPluginID}/{componentID}";
+
+            if (busyIndicator.ContainsBusy(busyID))
+                return;
+
+            trackingBusyList.Add(pl);
+
+            var provider = pluginManager.GetPluginProviderOrThrow(sessionPluginID);
+            busyIndicator.PutBusy(busyID, provider.GetPluginDescription().Name, description);
+
+            if (busyIndicator.State.Value != Visibility.Visible)
+                busyIndicator.Show();
         }
 
         #endregion
@@ -648,7 +690,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
         private readonly Container foregroundLayer;
         private readonly Container overlayLayer;
 
-        private LoadingIndicator loadingIndicator = null!;
+        private MultiBusyIndicator busyIndicator = null!;
 
         private readonly ModNightcore<HitObject>.NightcoreBeatContainer nightcoreBeatContainer = new();
 
@@ -865,12 +907,11 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
 
             overlayLayer.AddRange(
             [
-                loadingIndicator = new LoadingIndicator
+                busyIndicator = new MultiBusyIndicator
                 {
-                    Anchor = Anchor.BottomCentre,
-                    Origin = Anchor.BottomCentre,
-                    Size = new Vector2(100),
-                    Margin = new MarginPadding { Bottom = 125 }
+                    Anchor = Anchor.TopCentre,
+                    Origin = Anchor.TopCentre,
+                    Margin = new MarginPadding(12)
                 },
                 nightcoreBeatContainer,
                 sidebar,
@@ -878,8 +919,6 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
                 lLinMediaSource,
                 SessionPluginManager
             ]);
-
-            loadingIndicator.Hide();
 
             backgroundLayer.Add(backgroundTriangles);
 
@@ -1002,7 +1041,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
         private Task loadPluginAsync((string id, DrawableHikariiiPlugin plugin) pair)
         {
             string id = pair.id;
-            var plugin = pair.plugin;
+            var targetPlugin = pair.plugin;
 
             bool hasExistingToken = cancellationTokenSources.TryGetValue(id, out var cancellationTokenSource);
 
@@ -1012,17 +1051,19 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
                 cancellationTokenSource!.Cancel();
             }
 
-            ShowBusy(plugin);
-
             Logging.Log($"Loading {id}");
+            var loadMaster = sessionPluginManager.GetPluginOrThrow(HikariiiCore.ID);
+
+            ShowBusy(loadMaster, $"load_{id}", LLinBaseStrings.LoadingPluginX(pluginManager.GetPluginProviderOrThrow(id).GetPluginDescription().Name));
+
             var tokenSource = new CancellationTokenSource();
             cancellationTokenSources[id] = tokenSource;
-            return this.LoadComponentAsync(plugin, loadedDrawable =>
+            return this.LoadComponentAsync(targetPlugin, loadedDrawable =>
             {
                 addPlugin(id, loadedDrawable);
             }, tokenSource.Token).ContinueWith(t =>
             {
-                HideBusy(plugin);
+                HideBusy(loadMaster, $"load_{id}");
                 Logging.Log($"Finished loading {id}");
                 cancellationTokenSources.Remove(id);
             }, tokenSource.Token);
