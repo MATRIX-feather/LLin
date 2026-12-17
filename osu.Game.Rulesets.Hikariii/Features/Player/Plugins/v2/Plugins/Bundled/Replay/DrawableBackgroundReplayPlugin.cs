@@ -24,7 +24,7 @@ public partial class DrawableBackgroundReplayPlugin : DrawableHikariiiPlugin
         Depth = float.MaxValue;
     }
 
-    public override ContentLayerType ContentLayer => ContentLayerType.Background;
+    public override ContentLayerType ContentLayer => ContentLayerType.Foreground;
 
     private ScoreManager scoreManager = null!;
 
@@ -46,19 +46,7 @@ public partial class DrawableBackgroundReplayPlugin : DrawableHikariiiPlugin
     private LeaderboardManager leaderboardManager;
 
     private Drawable? displayingReplay;
-    private Container? contentContainer;
-
-    private Score? viewingScore;
-
-    public Score? ViewingScore
-    {
-        get => viewingScore;
-        set
-        {
-            viewingScore = value;
-            loadReplay(value);
-        }
-    }
+    private Container contentContainer = null!;
 
     private readonly Bindable<AutoplayPreference> autoplayPreference = new Bindable<AutoplayPreference>();
     private readonly BindableBool onlyPassedScores = new BindableBool();
@@ -66,31 +54,29 @@ public partial class DrawableBackgroundReplayPlugin : DrawableHikariiiPlugin
     [BackgroundDependencyLoader]
     private void load(IHikariiiPluginManager globalPluginManager)
     {
-        var config = globalPluginManager.TryGetPluginConfigOrThrow<ReplayConfigManager>(ReplayPluginProvider.ID);
-
+        RelativeSizeAxes = Axes.Both;
         InternalChild = contentContainer = new Container
         {
             RelativeSizeAxes = Axes.Both,
             Name = "Replay player container"
         };
 
+        var config = globalPluginManager.TryGetPluginConfigOrThrow<ReplayConfigManager>(ReplayPluginProvider.ID);
         config.BindWith(ReplaySettings.UseAutoplay, autoplayPreference);
         config.BindWith(ReplaySettings.OnlyUsePassedScores, onlyPassedScores);
 
+        this.scoreManager = new ScoreManager(rulesetStore, () => beatmapManager, storage, realmAccess, api);
         this.leaderboardManager = new LeaderboardManager();
         Add(leaderboardManager);
-
-        this.scoreManager = new ScoreManager(rulesetStore, () => beatmapManager, storage, realmAccess, api);
-        RelativeSizeAxes = Axes.Both;
     }
 
     protected override void LoadComplete()
     {
-        leaderboardManager.Scores.BindValueChanged(onScoresRefreshed);
+        // We can't FetchWithCriteria when not on the update thread, thus we can't load replays along with the player :(
         Player.OnBeatmapChanged(onBeatmapChanged, this, true);
+        leaderboardManager.Scores.BindValueChanged(onScoresRefreshed, true);
 
-        contentContainer?.FadeIn(300);
-        loadReplay(ViewingScore);
+        contentContainer.FadeIn(300);
 
         base.LoadComplete();
     }
@@ -112,7 +98,7 @@ public partial class DrawableBackgroundReplayPlugin : DrawableHikariiiPlugin
         var newValue = e.NewValue;
         if (newValue == null) return;
 
-        ViewingScore = pickScore(newValue);
+        loadReplayAsync(pickScore(newValue));
     }
 
     /// <summary>
@@ -156,7 +142,7 @@ public partial class DrawableBackgroundReplayPlugin : DrawableHikariiiPlugin
 
     public override void PlayExit()
     {
-        contentContainer?.FadeOut(300);
+        contentContainer.FadeOut(300);
 
         base.PlayExit();
     }
@@ -167,11 +153,16 @@ public partial class DrawableBackgroundReplayPlugin : DrawableHikariiiPlugin
     ///
     /// </summary>
     /// <param name="viewingScore">The score to view, leave null for autoplay for the current beatmap</param>
-    private void loadReplay(Score? viewingScore)
+    private void loadReplayAsync(Score? viewingScore)
     {
         removeCurrentReplayFromStage();
 
-        replayLoadingCancellationTokenSource?.Cancel();
+        if (replayLoadingCancellationTokenSource != null)
+        {
+            Player.HideBusy(this, "replay");
+            replayLoadingCancellationTokenSource.Cancel();
+        }
+
         replayLoadingCancellationTokenSource = new CancellationTokenSource();
 
         var currentBeatmap = Player.Beatmap.Value;
@@ -184,12 +175,13 @@ public partial class DrawableBackgroundReplayPlugin : DrawableHikariiiPlugin
 
         if (viewingScore == null) return;
 
+        Player.ShowBusy(this, "replay", "Loading replay...");
         LoadComponentAsync(new ReplayContainer(viewingScore)
         {
             RelativeSizeAxes = Axes.Both
         }, loaded =>
         {
-            if (contentContainer == null) return;
+            Player.HideBusy(this, "replay");
 
             this.displayingReplay = loaded;
             contentContainer.Add(loaded);
@@ -202,6 +194,7 @@ public partial class DrawableBackgroundReplayPlugin : DrawableHikariiiPlugin
         if (!workingBeatmap.BeatmapInfo.Ruleset.Available)
             return null;
 
+        Player.ShowBusy(this, "automod", "Generating auto replay...");
         var ruleset = workingBeatmap.BeatmapInfo.Ruleset.CreateInstance();
         var autoPlay = ruleset.GetAutoplayMod();
 
@@ -209,6 +202,8 @@ public partial class DrawableBackgroundReplayPlugin : DrawableHikariiiPlugin
 
         // Using `autoPlay?.CreateScoreFromReplayData(workingBeatmap.Beatmap, []);` would produce a replay with invalid BeatmapInfo, why?
         var replay = autoPlay?.CreateReplayData(playableBeatmap, []);
+        Player.HideBusy(this, "automod");
+
         if (replay == null) return null;
 
         return new Score
