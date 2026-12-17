@@ -10,8 +10,8 @@
       <GenerateProgramFile>false</GenerateProgramFile>
     </PropertyGroup>
   <ItemGroup Label="Package References">
-    <PackageReference Include="ppy.osu.Game.Rulesets.Osu" Version="2026.1026.0" />
-    <PackageReference Include="ppy.osu.Game.Rulesets.Taiko" Version="2026.1026.0" />
+    <PackageReference Include="ppy.osu.Game.Rulesets.Osu" Version="2026.1204.0" />
+    <PackageReference Include="ppy.osu.Game.Rulesets.Taiko" Version="2026.1204.0" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="nunit" Version="4.6.1" />
