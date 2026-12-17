@@ -121,13 +121,13 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.Collection.S
         private BeatmapHashResolver hashResolver { get; set; } = null!;
 
         [Resolved]
-        private CollectionHelper collectionHelper { get; set; } = null!;
+        private DrawableCollectionHelper collectionHelper { get; set; } = null!;
 
         private void OnCollectionChanged(ValueChangedEvent<BeatmapCollection> v)
         {
             var c = v.NewValue;
 
-            if (c.Equals(CollectionHelper.DEFAULT_COLLECTION))
+            if (c.Equals(DrawableCollectionHelper.DEFAULT_COLLECTION))
             {
                 clearInfo();
                 return;

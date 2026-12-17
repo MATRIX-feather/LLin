@@ -4,25 +4,22 @@ using System.Linq;
 using osu.Framework.Allocation;
 using osu.Framework.Audio.Track;
 using osu.Framework.Bindables;
-using osu.Framework.Graphics;
 using osu.Game.Beatmaps;
 using osu.Game.Collections;
 using osu.Game.Database;
 using osu.Game.Overlays;
-using osu.Game.Rulesets.Hikariii.Features.Player.Graphics;
-using osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar.Settings.Items;
 using osu.Game.Rulesets.Hikariii.Features.Player.Interfaces.Plugins;
 using osu.Game.Rulesets.Hikariii.Features.Player.Misc;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.Collection.Chooser;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.Collection.Config;
-using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.Collection.Sidebar;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.Collection.Sorter;
-using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Types;
+using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Extensions;
+using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins;
 using Realms;
 
 namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.Collection
 {
-    public partial class CollectionHelper : BindableControlledPlugin, IProvideAudioControlPlugin
+    public partial class DrawableCollectionHelper : DrawableHikariiiPlugin, IProvideAudioControlPlugin
     {
         [Resolved]
         private RealmAccess realm { get; set; } = null!;
@@ -40,35 +37,15 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.Collection
 
         public Bindable<BeatmapCollection> CurrentCollection = new Bindable<BeatmapCollection>();
 
-        protected override Drawable CreateContent() => new PlaceHolder();
-
-        protected override bool OnContentLoaded(Drawable content) => true;
-
-        protected override bool PostInit() => true;
-
-        public override PluginSidebarPage CreateSidebarPage()
-            => new CollectionPluginPage(null); //todo: FIXME fix null plugin in collection plugin page
-
-        public CollectionHelper(LLinPluginProvider provider)
-            : base(provider)
-        {
-            Name = "收藏夹";
-
-            Flags.AddRange([
-                PluginFlags.CanDisable
-            ]);
-        }
-
         private bool trackChangedAfterDisable = true;
 
         private readonly BindableBool enableRandom = new();
         private readonly Bindable<SortMethod> sortMethod = new Bindable<SortMethod>(SortMethod.MostDifficultFirst);
 
         [BackgroundDependencyLoader]
-        private void load()
+        private void load(IHikariiiPluginManager globalPluginManager)
         {
-            var config = (CollectionHelperConfigManager)DependenciesContainer.Get<LLinPluginManager>().GetConfigManager(Provider.Identifier());
-            config.BindWith(CollectionSettings.EnablePlugin, Enabled);
+            var config = globalPluginManager.TryGetPluginConfigOrThrow<CollectionHelperConfigManager>(CollectionHelperProvider.ID);
             config.BindWith(CollectionSettings.EnableRandom, enableRandom);
             config.BindWith(CollectionSettings.BeatmapSortMethod, sortMethod);
 
@@ -159,13 +136,6 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.Collection
             return true;
         }
 
-        public override bool Disable()
-        {
-            this.MoveToX(-10, 300, Easing.OutQuint).FadeOut(300, Easing.OutQuint);
-
-            return base.Disable();
-        }
-
         public bool Seek(double position)
         {
             b.Value.Track.Seek(position);
@@ -198,7 +168,6 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.Collection
 
         private bool changeBeatmap(WorkingBeatmap? working)
         {
-            if (Disabled.Value) return false;
             if (working == null) return false;
 
             var track = b.Value.Track;

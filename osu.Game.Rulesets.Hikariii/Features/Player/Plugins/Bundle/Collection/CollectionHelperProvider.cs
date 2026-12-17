@@ -1,29 +1,45 @@
+using System;
+using osu.Framework.Graphics.Sprites;
 using osu.Framework.Localisation;
 using osu.Framework.Platform;
 using osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SettingsItems;
-using osu.Game.Rulesets.Hikariii.Features.Player.Interfaces.Plugins;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.Collection.Config;
+using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.Collection.Sidebar;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.Collection.Sorter;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Config;
+using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins;
 using osu.Game.Rulesets.Hikariii.Localisation.LLin;
+using osu.Game.Rulesets.Hikariii.Localisation.LLin.Plugins;
+using osuTK.Input;
 
 namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.Collection
 {
     [LocalisableDescription(typeof(LLinPluginNameString), nameof(LLinPluginNameString.CollectionMusicController))]
-    public class CollectionHelperProvider : LLinPluginProvider
+    public class CollectionHelperProvider : IHikariiiPluginProvider
     {
-        public override LLinPlugin CreatePlugin() => new CollectionHelper(this);
+        public const string ID = "collection-helper";
 
-        public override PluginDescription GetDescription() => new(LLinPluginNameString.CollectionMusicController, "将收藏夹作为歌单播放", ["mfosu"]);
+        public string GetID() => ID;
 
-        public override CollectionHelperConfigManager CreateConfigManager(Storage storage)
-        {
-            return new CollectionHelperConfigManager(storage);
-        }
+        public IPluginConfigManager CreatePluginConfig(Storage storageAccess)
+            => new CollectionHelperConfigManager(storageAccess, this);
 
-        public override SettingsEntry[] GetSettingEntries(IPluginConfigManager ipcm)
+        public Type GetPluginConfigType()
+            => typeof(CollectionHelperConfigManager);
+
+        public PluginDescription GetPluginDescription()
+            => new(LLinPluginNameString.CollectionMusicController, "将收藏夹作为歌单播放", ["mfosu"]);
+
+        public DrawableHikariiiPlugin CreateDrawablePlugin()
+            => new DrawableCollectionHelper();
+
+        public SidebarPageMetadata[] CreateSidebarPages()
+            => [new(FontAwesome.Solid.Check, "Collections page", CollectionStrings.EntryTooltip, () => new CollectionPluginPage(), Key.Period)];
+
+        public SettingsEntry[] GetSettingsEntries(IPluginConfigManager ipcm)
         {
             var config = (CollectionHelperConfigManager)ipcm;
+
             return
             [
                 new BooleanSettingsEntry
@@ -40,7 +56,5 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.Collection
                 }
             ];
         }
-
-        public override string Identifier() => "collection_helper";
     }
 }

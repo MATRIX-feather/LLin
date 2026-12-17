@@ -1,3 +1,4 @@
+using System;
 using osu.Framework.Allocation;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
@@ -8,7 +9,6 @@ using osu.Game.Online.Placeholders;
 using osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar;
 using osu.Game.Rulesets.Hikariii.Features.Player.Interfaces.Plugins;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Config;
-using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Extensions;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins;
 using osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin;
@@ -17,6 +17,7 @@ using osuTK.Input;
 
 namespace osu.Game.Rulesets.Hikariii.Features.Player.Graphics
 {
+    [Obsolete]
     public abstract partial class PluginSidebarPage : Container, ISidebarContent
     {
         private readonly ClickablePlaceholder placeholder;

@@ -11,7 +11,6 @@ using osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SettingsItems;
 using osu.Game.Rulesets.Hikariii.Features.Player.Interfaces.Plugins;
 using osu.Game.Rulesets.Hikariii.Features.Player.Misc.PluginResolvers;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.CloudMusic;
-using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.Collection;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Config;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Internal.FallbackFunctionBar;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Internal.OsuAudio;
@@ -166,8 +165,6 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins
             var bundledPlugins = new LLinPluginProvider[]
             {
                 new FallbackFunctionBarProvider(),
-
-                new CollectionHelperProvider(),
 
                 new LyricPluginProvider()
 

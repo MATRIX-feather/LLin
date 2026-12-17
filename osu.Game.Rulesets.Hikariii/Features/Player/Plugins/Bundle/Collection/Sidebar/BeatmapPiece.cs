@@ -26,7 +26,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.Collection.S
         private Bindable<WorkingBeatmap> b { get; set; }
 
         [Resolved]
-        private CollectionHelper collectionHelper { get; set; }
+        private DrawableCollectionHelper collectionHelper { get; set; }
 
         public readonly BindableBool Active = new BindableBool();
         public bool IsCurrent;

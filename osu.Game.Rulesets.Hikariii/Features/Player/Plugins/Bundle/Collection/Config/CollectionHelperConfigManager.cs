@@ -1,20 +1,14 @@
 using osu.Framework.Platform;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.Collection.Sorter;
-using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Config;
+using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Config;
 
 namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.Collection.Config
 {
-    public class CollectionHelperConfigManager : PluginConfigManager<CollectionSettings>
+    public class CollectionHelperConfigManager(Storage storage, IHikariiiPluginProvider provider) : PluginConfigManager<CollectionSettings>(storage, provider)
     {
-        public CollectionHelperConfigManager(Storage storage)
-            : base(storage, null) //todo: FIXME fix null provider
-        {
-        }
-
         protected override void InitialiseDefaults()
         {
-            SetDefault(CollectionSettings.EnablePlugin, false);
             SetDefault(CollectionSettings.EnableRandom, false);
             SetDefault(CollectionSettings.BeatmapSortMethod, SortMethod.MostDifficultFirst);
             base.InitialiseDefaults();
@@ -23,7 +17,6 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.Collection.C
 
     public enum CollectionSettings
     {
-        EnablePlugin,
         EnableRandom,
         BeatmapSortMethod
     }

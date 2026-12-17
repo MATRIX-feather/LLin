@@ -34,6 +34,7 @@ using osu.Game.Overlays.Notifications;
 using osu.Game.Overlays.Volume;
 using osu.Game.Rulesets.Hikariii.Features.Player.Graphics;
 using osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar;
+using osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar.PluginsPage;
 using osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar.Settings;
 using osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar.Tabs;
 using osu.Game.Rulesets.Hikariii.Features.Player.Input;
@@ -321,11 +322,11 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
 
         #region 按键绑定、输入处理
 
-        private readonly Dictionary<PluginKeybind, LLinPlugin> pluginKeyBindings = new Dictionary<PluginKeybind, LLinPlugin>();
+        private readonly Dictionary<PluginKeybind, DrawableHikariiiPlugin> pluginKeyBindings = new();
 
-        private readonly Dictionary<HikariiiAction, Action> internalKeyBindings = new Dictionary<HikariiiAction, Action>();
+        private readonly Dictionary<HikariiiAction, Action> internalKeyBindings = new();
 
-        public void RegisterPluginKeybind(LLinPlugin plugin, PluginKeybind keybind)
+        public void RegisterPluginKeybind(DrawableHikariiiPlugin plugin, PluginKeybind keybind)
         {
             if (pluginKeyBindings.Any(b => (b.Value == plugin && b.Key.Key == keybind.Key)))
                 throw new InvalidOperationException($"{plugin}已经注册过一个相同的{keybind}了");
@@ -335,7 +336,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
             pluginKeyBindings[keybind] = plugin;
         }
 
-        public void UnRegisterPluginKeybind(LLinPlugin plugin, PluginKeybind? keybind = null)
+        public void UnRegisterPluginKeybind(DrawableHikariiiPlugin plugin, PluginKeybind? keybind = null)
         {
             //查找插件是pl的绑定
             if (keybind == null)
@@ -949,6 +950,35 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
                 try
                 {
                     loadPluginAsync((provider.GetID(), SessionPluginManager.EnablePlugin(provider.GetID()))).Wait();
+
+                    foreach (var sidebarPageMetadata in provider.CreateSidebarPages())
+                    {
+                        PluginCustomPageContainer pageContainer;
+                        sidebar.Add(pageContainer = new PluginCustomPageContainer(provider.GetID(), sidebarPageMetadata.pageFunc)
+                        {
+                            Title = sidebarPageMetadata.name,
+                            Icon = sidebarPageMetadata.icon
+                        });
+
+                        ButtonWrapper buttonWrapper;
+                        functionControls.Add(buttonWrapper = new ButtonWrapper
+                        {
+                            Action = () =>
+                            {
+                                sidebar.ShowComponent(pageContainer);
+                                return true;
+                            },
+                            Icon = sidebarPageMetadata.icon,
+                            Title = sidebarPageMetadata.name,
+                            Description = sidebarPageMetadata.description ?? default,
+                            Type = FunctionType.Plugin
+                        });
+
+                        if (sidebarPageMetadata.preferredShortcutKey == null) continue;
+
+                        //todo: FIXME plugin page keybind
+                        //RegisterPluginKeybind(pl, new PluginKeybind((Key)sidebarPageMetadata.preferredShortcutKey, () => buttonWrapper.Active()));
+                    }
                 }
                 catch (Exception e)
                 {
@@ -1042,6 +1072,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
         {
             string id = pair.id;
             var targetPlugin = pair.plugin;
+            var provider = pluginManager.GetPluginProviderOrThrow(id);
 
             bool hasExistingToken = cancellationTokenSources.TryGetValue(id, out var cancellationTokenSource);
 
@@ -1058,65 +1089,29 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
 
             var tokenSource = new CancellationTokenSource();
             cancellationTokenSources[id] = tokenSource;
-            return this.LoadComponentAsync(targetPlugin, loadedDrawable =>
+            return this.LoadComponentAsync(targetPlugin, pl =>
             {
-                addPlugin(id, loadedDrawable);
+                //决定要把插件放在何处
+                switch (pl.ContentLayer)
+                {
+                    case ContentLayerType.Background:
+                        backgroundLayer.Add(pl);
+                        break;
+
+                    case ContentLayerType.Foreground:
+                        foregroundLayer.Add(pl);
+                        break;
+
+                    case ContentLayerType.Overlay:
+                        overlayLayer.Add(pl);
+                        break;
+                }
             }, tokenSource.Token).ContinueWith(t =>
             {
                 HideBusy(loadMaster, $"load_{id}");
                 Logging.Log($"Finished loading {id}");
                 cancellationTokenSources.Remove(id);
             }, tokenSource.Token);
-        }
-
-        private void addPlugin(string id, DrawableHikariiiPlugin pl)
-        {
-            //决定要把插件放在何处
-            switch (pl.ContentLayer)
-            {
-                case ContentLayerType.Background:
-                    backgroundLayer.Add(pl);
-                    break;
-
-                case ContentLayerType.Foreground:
-                    foregroundLayer.Add(pl);
-                    break;
-
-                case ContentLayerType.Overlay:
-                    overlayLayer.Add(pl);
-                    break;
-            }
-
-            var pluginSidebarPage = pl.CreateDrawablePluginPage();
-
-            //如果插件有侧边栏页面
-            if (pluginSidebarPage == null) return;
-
-            Logging.Log(level: LogLevel.Important, message: "FIXME: fix sidebar page");
-            /*sidebar.Add(pluginSidebarPage);
-            var btn = pluginSidebarPage.GetFunctionEntry();
-
-            //如果插件的侧边栏页面有入口按钮
-            if (btn != null)
-            {
-                btn.Action = () =>
-                {
-                    sidebar.ShowComponent(pluginSidebarPage, true);
-                    return true;
-                };
-                btn.Description += $" ({pluginSidebarPage.ShortcutKey})";
-
-                functionControls.Add(btn);
-            }
-
-            //如果插件的侧边栏页面有调用快捷键
-            if (pluginSidebarPage.ShortcutKey != Key.Unknown)
-            {
-                RegisterPluginKeybind(pl, new PluginKeybind(pluginSidebarPage.ShortcutKey, () =>
-                {
-                    if (!pl.Disabled.Value) btn?.Active();
-                }));
-            }*/
         }
 
         //endregion

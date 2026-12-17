@@ -14,6 +14,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins;
 public partial class SessionPluginManager : CompositeDrawable
 {
     private readonly ConcurrentDictionary<string, DrawableHikariiiPlugin> trackingPlugins = new();
+    private readonly ConcurrentDictionary<string, BindableBool> trackingPluginStates = new();
 
     private readonly Bindable<string> configEnabledPluginNames = new();
     private readonly List<string> allowedPlugins = [];
@@ -92,6 +93,8 @@ public partial class SessionPluginManager : CompositeDrawable
 
         var plugin = plugins.GetPluginProviderOrThrow(id).CreateDrawablePlugin();
         trackingPlugins[id] = plugin;
+
+        getPluginStateBindable(id).Value = true;
         OnPluginEnable?.Invoke((id, plugin));
 
         if (!allowedPlugins.Contains(id))
@@ -110,6 +113,7 @@ public partial class SessionPluginManager : CompositeDrawable
 
         if (plugin == null) return;
 
+        getPluginStateBindable(id).Value = false;
         OnPluginDisable?.Invoke((id, plugin));
         allowedPlugins.Remove(id);
         savePlugins();
@@ -126,6 +130,16 @@ public partial class SessionPluginManager : CompositeDrawable
     public bool IsPluginEnabled(string id)
     {
         return trackingPlugins.ContainsKey(id);
+    }
+
+    private BindableBool getPluginStateBindable(string id)
+    {
+        return trackingPluginStates.GetOrAdd(id, _ => new BindableBool());
+    }
+
+    public IBindable<bool> GetPluginStateBindable(string id)
+    {
+        return getPluginStateBindable(id);
     }
 
     public Action<(string id, DrawableHikariiiPlugin drawablePlugin)>? OnPluginEnable;

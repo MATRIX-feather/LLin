@@ -60,6 +60,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Interfaces.Plugins
         public BindableBool Bindable { get; set; }
     }
 
+    [Obsolete("V2 plugins no longer use this.")]
     public interface IPluginFunctionProvider : IFunctionProvider
     {
         /// <summary>

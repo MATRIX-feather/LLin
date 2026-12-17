@@ -12,12 +12,6 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins
         /// </summary>
         public virtual ContentLayerType ContentLayer => ContentLayerType.Foreground;
 
-        /// <summary>
-        ///
-        /// </summary>
-        /// <returns></returns>
-        public virtual DrawablePluginPage? CreateDrawablePluginPage() => null;
-
         [Resolved]
         private IImplementLLin llin { get; set; } = null!;
 

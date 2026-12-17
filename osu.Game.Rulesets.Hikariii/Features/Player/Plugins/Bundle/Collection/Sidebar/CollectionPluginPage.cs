@@ -3,26 +3,22 @@ using osu.Framework.Allocation;
 using osu.Framework.Bindables;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
-using osu.Framework.Graphics.Sprites;
 using osu.Framework.Logging;
 using osu.Game.Beatmaps;
 using osu.Game.Collections;
 using osu.Game.Graphics.Containers;
-using osu.Game.Rulesets.Hikariii.Features.Player.Graphics;
 using osu.Game.Rulesets.Hikariii.Features.Player.Interfaces;
-using osu.Game.Rulesets.Hikariii.Features.Player.Interfaces.Plugins;
 using osuTK;
-using osuTK.Input;
 
 namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.Collection.Sidebar
 {
-    public partial class CollectionPluginPage : PluginSidebarPage
+    public partial class CollectionPluginPage : Container
     {
         [Resolved]
         private IImplementLLin mvisScreen { get; set; } = null!;
 
-        //todo: FIXME fix null collection helper in it's sidebar page
-        private readonly CollectionHelper collectionHelper = null;
+        [Resolved]
+        private DrawableCollectionHelper collectionHelper { get; set; } = null!;
 
         private readonly Bindable<BeatmapCollection> selectedCollection = new Bindable<BeatmapCollection>();
         private readonly Bindable<CollectionPanel> selectedPanel = new Bindable<CollectionPanel>();
@@ -34,25 +30,10 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.Collection.S
         private Container scrollContainer = null!;
         private DrawableCollectionInfo info = null!;
 
-        public CollectionPluginPage(string id)
-            : base(id)
-        {
-            Icon = FontAwesome.Solid.Check;
-            RelativeSizeAxes = Axes.Both;
-        }
-
-        private DependencyContainer dependencies = null!;
-
-        protected override IReadOnlyDependencyContainer CreateChildDependencies(IReadOnlyDependencyContainer parent) =>
-            dependencies = new DependencyContainer(base.CreateChildDependencies(parent));
-
-        public override IPluginFunctionProvider GetFunctionEntry() => new CollectionFunctionProvider(this);
-        public override Key ShortcutKey => Key.Period;
-
         [BackgroundDependencyLoader]
         private void load()
         {
-            dependencies.Cache(collectionHelper);
+            RelativeSizeAxes = Axes.Both;
 
             Children = new Drawable[]
             {
@@ -87,8 +68,6 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.Collection.S
                     Origin = Anchor.TopRight,
                 }
             };
-
-            //collectionHelper.CurrentCollection.ValueChanged += triggerRefresh;
         }
 
         protected override void LoadComplete()
@@ -163,10 +142,10 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.Collection.S
 
             //清空界面
             collectionsFillFlow.Clear();
-            info.UpdateCollection(CollectionHelper.DEFAULT_COLLECTION, false);
+            info.UpdateCollection(DrawableCollectionHelper.DEFAULT_COLLECTION, false);
             selectedpanel = null;
 
-            selectedCollection.Value = CollectionHelper.DEFAULT_COLLECTION;
+            selectedCollection.Value = DrawableCollectionHelper.DEFAULT_COLLECTION;
 
             //如果收藏夹被删除，则留null
             if (!collectionHelper.AvaliableCollections.Contains(oldCollection))
@@ -189,7 +168,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.Collection.S
             }
 
             //重新赋值
-            collectionHelper.CurrentCollection.Value = selectedCollection.Value = oldCollection ?? CollectionHelper.DEFAULT_COLLECTION;
+            collectionHelper.CurrentCollection.Value = selectedCollection.Value = oldCollection ?? DrawableCollectionHelper.DEFAULT_COLLECTION;
 
             //根据选中的收藏夹寻找对应的BeatmapPanel
             searchForCurrentSelection();

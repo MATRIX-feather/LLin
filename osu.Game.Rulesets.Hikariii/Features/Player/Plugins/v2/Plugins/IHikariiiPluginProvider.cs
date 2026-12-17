@@ -20,4 +20,6 @@ public interface IHikariiiPluginProvider
 
     // due to knowledge limitations, we can only use IPluginConfigManager at this time.
     public SettingsEntry[] GetSettingsEntries(IPluginConfigManager config);
+
+    public SidebarPageMetadata[] CreateSidebarPages() => [];
 }

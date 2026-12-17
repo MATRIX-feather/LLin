@@ -1,3 +1,4 @@
+using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.Collection;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.FancyControls;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.Replay;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.Storyboard;
@@ -14,7 +15,8 @@ public class HikariiiBundledPluginLoader : IHikariiiPluginLoader
             new YaspProvider(),
             new FancyControls(),
             new BackgroundStoryboardProvider(),
-            new ReplayPluginProvider()
+            new ReplayPluginProvider(),
+            new CollectionHelperProvider()
         ];
     }
 }
