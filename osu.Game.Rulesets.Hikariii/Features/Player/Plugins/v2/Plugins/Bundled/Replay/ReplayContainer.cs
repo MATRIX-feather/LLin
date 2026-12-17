@@ -15,24 +15,19 @@ using osu.Game.Screens.Play;
 using osu.Game.Skinning;
 using osuTK.Graphics;
 
-namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.Replay;
+namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.Replay;
 
-public partial class ReplayContainer : Container, ISamplePlaybackDisabler
+public partial class ReplayContainer(Score score) : Container, ISamplePlaybackDisabler
 {
-    private readonly Score score;
-    private readonly IImplementLLin llin;
+    [Resolved]
+    private IImplementLLin llin { get; set; } = null!;
+
     private DrawableRuleset drawableRuleset = null!;
     private Container playingContainer = null!;
     private ScoreProcessor scoreProcessor;
 
     [Resolved]
     private MusicController musicController { get; set; } = null!;
-
-    public ReplayContainer(Score score, IImplementLLin llin)
-    {
-        this.score = score;
-        this.llin = llin;
-    }
 
     private DependencyContainer dependencies;
 

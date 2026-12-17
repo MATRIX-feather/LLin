@@ -19,9 +19,9 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins
         public virtual DrawablePluginPage? CreateDrawablePluginPage() => null;
 
         [Resolved]
-        private IImplementLLin llin { get; set; }
+        private IImplementLLin llin { get; set; } = null!;
 
-        [Obsolete("Only for migrating old plugins to the new form")]
+        [Obsolete("Only for migrating old plugins to the new form, use Player instead")]
         protected IImplementLLin LLin => llin;
 
         protected IImplementLLin Player => llin;

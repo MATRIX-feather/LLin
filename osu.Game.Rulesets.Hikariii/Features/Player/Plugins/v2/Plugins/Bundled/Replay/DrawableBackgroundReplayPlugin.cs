@@ -10,23 +10,21 @@ using osu.Game.Beatmaps;
 using osu.Game.Database;
 using osu.Game.Online.API;
 using osu.Game.Online.Leaderboards;
-using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.Replay.Config;
-using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Types;
+using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Extensions;
+using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.Replay.Config;
 using osu.Game.Scoring;
 using osu.Game.Screens.Play.Leaderboards;
 
-namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.Replay;
+namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.Replay;
 
-public partial class BackgroundReplayPlugin : BindableControlledPlugin
+public partial class DrawableBackgroundReplayPlugin : DrawableHikariiiPlugin
 {
-    public BackgroundReplayPlugin(LLinPluginProvider provider)
-        : base(provider)
+    public DrawableBackgroundReplayPlugin()
     {
-        Flags.Add(PluginFlags.CanDisable);
         Depth = float.MaxValue;
     }
 
-    public override ContentLayer Target => ContentLayer.Foreground;
+    public override ContentLayerType ContentLayer => ContentLayerType.Background;
 
     private ScoreManager scoreManager = null!;
 
@@ -66,11 +64,16 @@ public partial class BackgroundReplayPlugin : BindableControlledPlugin
     private readonly BindableBool onlyPassedScores = new BindableBool();
 
     [BackgroundDependencyLoader]
-    private void load()
+    private void load(IHikariiiPluginManager globalPluginManager)
     {
-        var config = (ReplayConfigManager)Dependencies.Get<LLinPluginManager>().GetConfigManager(Provider.Identifier());
+        var config = globalPluginManager.TryGetPluginConfigOrThrow<ReplayConfigManager>(ReplayPluginProvider.ID);
 
-        config.BindWith(ReplaySettings.EnablePlugin, Enabled);
+        InternalChild = contentContainer = new Container
+        {
+            RelativeSizeAxes = Axes.Both,
+            Name = "Replay player container"
+        };
+
         config.BindWith(ReplaySettings.UseAutoplay, autoplayPreference);
         config.BindWith(ReplaySettings.OnlyUsePassedScores, onlyPassedScores);
 
@@ -84,7 +87,10 @@ public partial class BackgroundReplayPlugin : BindableControlledPlugin
     protected override void LoadComplete()
     {
         leaderboardManager.Scores.BindValueChanged(onScoresRefreshed);
-        LLin!.OnBeatmapChanged(onBeatmapChanged, this, true);
+        Player.OnBeatmapChanged(onBeatmapChanged, this, true);
+
+        contentContainer?.FadeIn(300);
+        loadReplay(ViewingScore);
 
         base.LoadComplete();
     }
@@ -115,7 +121,7 @@ public partial class BackgroundReplayPlugin : BindableControlledPlugin
     /// <returns>A <see cref="Score"/>, null if none found.</returns>
     private Score? pickScore(LeaderboardScores scores)
     {
-        var currentBeatmap = LLin!.Beatmap.Value;
+        var currentBeatmap = Player.Beatmap.Value;
 
         // Cannot use ScoreInfo.Passed here since false positives exist
         Score? targetScore = scores.AllScores.Select(scoreInfo => scoreManager.GetScore(scoreInfo))
@@ -146,19 +152,13 @@ public partial class BackgroundReplayPlugin : BindableControlledPlugin
         displayingReplay = null;
     }
 
-    public override bool Enable()
-    {
-        contentContainer?.FadeIn(300);
-        loadReplay(ViewingScore);
+    public override bool HasExitAnimation => true;
 
-        return base.Enable();
-    }
-
-    public override bool Disable()
+    public override void PlayExit()
     {
         contentContainer?.FadeOut(300);
 
-        return base.Disable();
+        base.PlayExit();
     }
 
     private CancellationTokenSource? replayLoadingCancellationTokenSource;
@@ -174,15 +174,17 @@ public partial class BackgroundReplayPlugin : BindableControlledPlugin
         replayLoadingCancellationTokenSource?.Cancel();
         replayLoadingCancellationTokenSource = new CancellationTokenSource();
 
-        var currentBeatmap = LLin!.Beatmap.Value;
+        var currentBeatmap = Player.Beatmap.Value;
 
-        if (autoplayPreference.Value is AutoplayPreference.AsAlternative && viewingScore == null
+        if ((autoplayPreference.Value is AutoplayPreference.AsAlternative && viewingScore == null)
             || autoplayPreference.Value is AutoplayPreference.Always)
+        {
             viewingScore = tryAutoMod(currentBeatmap);
+        }
 
         if (viewingScore == null) return;
 
-        LoadComponentAsync(new ReplayContainer(viewingScore, LLin!)
+        LoadComponentAsync(new ReplayContainer(viewingScore)
         {
             RelativeSizeAxes = Axes.Both
         }, loaded =>
@@ -217,26 +219,5 @@ public partial class BackgroundReplayPlugin : BindableControlledPlugin
                 Date = DateTimeOffset.Now
             }
         };
-    }
-
-    protected override Drawable CreateContent()
-    {
-        return new Container
-        {
-            RelativeSizeAxes = Axes.Both,
-            Name = "Replay player container"
-        };
-    }
-
-    protected override bool OnContentLoaded(Drawable content)
-    {
-        this.contentContainer = content as Container;
-
-        return true;
-    }
-
-    protected override bool PostInit()
-    {
-        return true;
     }
 }

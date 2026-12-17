@@ -1,24 +1,17 @@
 using osu.Framework.Localisation;
 using osu.Framework.Platform;
-using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Config;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Config;
 using osu.Game.Rulesets.Hikariii.Localisation.LLin.Plugins;
 
-namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.Replay.Config;
+namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.Replay.Config;
 
-public class ReplayConfigManager : PluginConfigManager<ReplaySettings>
+public class ReplayConfigManager(Storage storage, IHikariiiPluginProvider pluginProvider) : PluginConfigManager<ReplaySettings>(storage, pluginProvider)
 {
-    public ReplayConfigManager(Storage storage)
-        : base(storage, null) //todo: FIXME fix null provider
-    {
-    }
-
     /// <summary>
     /// 在这里初始化默认值, 更多用法请见 <see cref="ConfigManager"/>
     /// </summary>
     protected override void InitialiseDefaults()
     {
-        SetDefault(ReplaySettings.EnablePlugin, true);
         SetDefault(ReplaySettings.UseAutoplay, AutoplayPreference.AsAlternative);
         SetDefault(ReplaySettings.OnlyUsePassedScores, true);
         base.InitialiseDefaults();
@@ -27,7 +20,6 @@ public class ReplayConfigManager : PluginConfigManager<ReplaySettings>
 
 public enum ReplaySettings
 {
-    EnablePlugin,
     UseAutoplay,
     OnlyUsePassedScores,
 }
