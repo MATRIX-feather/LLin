@@ -3,42 +3,26 @@ using osu.Framework.Allocation;
 using osu.Framework.Graphics.Containers;
 using osu.Framework.Input.Bindings;
 using osu.Framework.Input.Events;
-using osu.Game.Rulesets.Hikariii.Features.Player.Input;
 using osu.Game.Rulesets.Hikariii.Features.Player.Interfaces;
 
 namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins
 {
-    public abstract partial class DrawableHikariiiPlugin<TKeybind> : DrawableHikariiiPlugin, IKeyBindingHandler<HikariiiCustomAction>
+    public abstract partial class DrawableHikariiiPlugin<TKeybind> : DrawableHikariiiPlugin, IKeyBindingHandler<TKeybind>
         where TKeybind : struct
     {
         /// <summary>
         /// See <see cref="IKeyBindingHandler"/>
         /// </summary>
         /// <returns>True if this plugin handled the input.</returns>
-        protected abstract bool OnPressed(KeyBindingPressEvent<TKeybind> e);
+        public abstract bool OnPressed(KeyBindingPressEvent<TKeybind> e);
 
-        public bool OnPressed(KeyBindingPressEvent<HikariiiCustomAction> e)
-        {
-            return e.Action.Handle is TKeybind key
-                   && OnPressed(new KeyBindingPressEvent<TKeybind>(e.CurrentState, key, e.Repeat));
-        }
-
-        /// <summary>
-        /// See <see cref="IKeyBindingHandler"/>
-        /// </summary>
-        protected abstract void OnReleased(KeyBindingReleaseEvent<TKeybind> e);
-
-        public void OnReleased(KeyBindingReleaseEvent<HikariiiCustomAction> e)
-        {
-            if (e.Action.Handle is not TKeybind key)
-                return;
-
-            OnReleased(new KeyBindingReleaseEvent<TKeybind>(e.CurrentState, key));
-        }
+        public abstract void OnReleased(KeyBindingReleaseEvent<TKeybind> e);
     }
 
     public abstract partial class DrawableHikariiiPlugin : Container
     {
+        public virtual KeyBindingContainer? CreateKeyBindingContainer() => null;
+
         /// <summary>
         ///
         /// </summary>

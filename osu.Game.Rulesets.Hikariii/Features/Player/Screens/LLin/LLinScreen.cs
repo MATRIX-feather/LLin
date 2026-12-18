@@ -673,39 +673,35 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
         {
             SessionMagicCode = RNG.Next(int.MinValue / 3, int.MaxValue / 3);
 
-            InternalChild = keybindingContainer = new HikariiiKeybindingContainer
-            {
-                RelativeSizeAxes = Axes.Both,
-                Children =
-                [
-                    tracker,
-                    hashResolver,
-                    backgroundLayer = new Container
-                    {
-                        RelativeSizeAxes = Axes.Both,
-                        Name = "背景层",
-                        Anchor = Anchor.Centre,
-                        Origin = Anchor.Centre
-                    },
-                    foregroundLayer = new Container
-                    {
-                        RelativeSizeAxes = Axes.Both,
-                        Name = "前景层",
-                        Anchor = Anchor.Centre,
-                        Origin = Anchor.Centre
-                    },
-                    overlayLayer = new Container
-                    {
-                        RelativeSizeAxes = Axes.Both,
-                        Depth = float.MinValue,
-                        Name = "覆盖层",
-                        Children =
-                        [
-                            new ScrollAdjustsVolume()
-                        ]
-                    }
-                ]
-            };
+            InternalChildren =
+            [
+                tracker,
+                hashResolver,
+                backgroundLayer = new Container
+                {
+                    RelativeSizeAxes = Axes.Both,
+                    Name = "背景层",
+                    Anchor = Anchor.Centre,
+                    Origin = Anchor.Centre
+                },
+                foregroundLayer = new Container
+                {
+                    RelativeSizeAxes = Axes.Both,
+                    Name = "前景层",
+                    Anchor = Anchor.Centre,
+                    Origin = Anchor.Centre
+                },
+                overlayLayer = new Container
+                {
+                    RelativeSizeAxes = Axes.Both,
+                    Depth = float.MinValue,
+                    Name = "覆盖层",
+                    Children =
+                    [
+                        new ScrollAdjustsVolume()
+                    ]
+                }
+            ];
         }
 
         [Cached(type: typeof(ISamplePlaybackDisabler))]
@@ -905,8 +901,6 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
                 Logging.LogError(e, "无法绑定Framework设置");
             }
 
-            List<HikariiiCustomAction> customActions = [];
-
             //加载插件
             foreach (var kvp in globalPluginManager.GetAllPluginProviders())
             {
@@ -940,7 +934,8 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
 
                         if (sidebarPageMetadata.preferredShortcutKey == null) continue;
 
-                        customActions.Add(new HikariiiCustomAction((InputKey)sidebarPageMetadata.preferredShortcutKey, new HikariiiGeneratedAction(() => buttonWrapper.Active())));
+                        //todo: FIXME implement this again
+                        //customActions.Add(new HikariiiCustomAction((InputKey)sidebarPageMetadata.preferredShortcutKey, new HikariiiGeneratedAction(() => buttonWrapper.Active())));
                     }
                 }
                 catch (Exception e)
@@ -949,13 +944,6 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
                 }
             }
 
-            HikariiiCustomAction[] pluginBindings = globalPluginManager.GetAllPluginProviders()
-                                                                       .Values
-                                                                       .SelectMany(p => p.GetPlayerKeyBindings())
-                                                                       .Select(kb => new HikariiiCustomAction(kb.KeyCombination, kb.Action))
-                                                                       .ToArray();
-
-            keybindingContainer.OnLoadComplete += _ => keybindingContainer.SetBindings([.. customActions, .. pluginBindings]);
             SessionPluginManager.GetPluginWithTypeOrThrow<DrawableHikariiiCore>(HikariiiCore.ID).OnActionPressed += hikariiiActionPressed;
 
             SessionPluginManager.OnPluginEnable += pair => loadPluginAsync(pair);
@@ -1050,10 +1038,30 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
 
             var tokenSource = new CancellationTokenSource();
             cancellationTokenSources[id] = tokenSource;
-            return this.LoadComponentAsync(targetPlugin, pl =>
+
+            var provider = globalPluginManager.GetPluginProviderOrThrow(id);
+
+            Drawable loadTarget;
+            var keybindContainer = targetPlugin.CreateKeyBindingContainer();
+
+            if (keybindContainer != null)
+            {
+                loadTarget = keybindContainer.WithChild(targetPlugin);
+                keybindContainer.OnLoadComplete += _ =>
+                {
+                    if (keybindContainer is IPluginKeybindContainer pluginKeybindContainer)
+                        pluginKeybindContainer.SetBindings(provider.GetPlayerKeyBindings());
+                };
+            }
+            else
+            {
+                loadTarget = targetPlugin;
+            }
+
+            return this.LoadComponentAsync(loadTarget, pl =>
             {
                 //决定要把插件放在何处
-                switch (pl.ContentLayer)
+                switch (targetPlugin.ContentLayer)
                 {
                     case ContentLayerType.Background:
                         backgroundLayer.Add(pl);

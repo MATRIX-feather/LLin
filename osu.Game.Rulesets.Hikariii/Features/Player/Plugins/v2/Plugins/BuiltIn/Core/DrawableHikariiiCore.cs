@@ -1,16 +1,15 @@
 using System;
-using osu.Framework.Allocation;
-using osu.Framework.Graphics;
 using osu.Framework.Input.Bindings;
 using osu.Framework.Input.Events;
-using osu.Game.Rulesets.Hikariii.Features.Player.Input;
 
 namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.BuiltIn.Core;
 
 public partial class DrawableHikariiiCore : DrawableHikariiiPlugin<HikariiiRulesetAction>
 {
-    public event Action<HikariiiRulesetAction>? OnActionPressed;
+    public override KeyBindingContainer CreateKeyBindingContainer() => new HikariiiCoreKeybindContainer();
 
+    public event Action<HikariiiRulesetAction>? OnActionPressed;
+/*
     [BackgroundDependencyLoader]
     private void load()
     {
@@ -33,15 +32,15 @@ public partial class DrawableHikariiiCore : DrawableHikariiiPlugin<HikariiiRules
         {
         }
     }
-
-    protected override bool OnPressed(KeyBindingPressEvent<HikariiiRulesetAction> e)
+*/
+    public override bool OnPressed(KeyBindingPressEvent<HikariiiRulesetAction> e)
     {
         OnActionPressed?.Invoke((HikariiiRulesetAction)e.Action);
 
         return true;
     }
 
-    protected override void OnReleased(KeyBindingReleaseEvent<HikariiiRulesetAction> e)
+    public override void OnReleased(KeyBindingReleaseEvent<HikariiiRulesetAction> e)
     {
     }
 }
