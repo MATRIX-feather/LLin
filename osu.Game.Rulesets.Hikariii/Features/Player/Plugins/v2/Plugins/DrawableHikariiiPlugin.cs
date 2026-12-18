@@ -3,7 +3,9 @@ using osu.Framework.Allocation;
 using osu.Framework.Graphics.Containers;
 using osu.Framework.Input.Bindings;
 using osu.Framework.Input.Events;
+using osu.Framework.Platform;
 using osu.Game.Rulesets.Hikariii.Features.Player.Interfaces;
+using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Extensions;
 
 namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins
 {
@@ -47,6 +49,28 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins
         /// </summary>
         public virtual void PlayExit()
         {
+        }
+
+        [Resolved]
+        private SessionPluginManager sessionPluginManager { get; set; } = null!;
+
+        [Resolved]
+        private IHikariiiPluginManager globalPluginManager { get; set; } = null!;
+
+        private Storage? cachedDataStorage;
+
+        public Storage GetDataStorage()
+        {
+            if (cachedDataStorage != null)
+                return cachedDataStorage;
+
+            string? id = sessionPluginManager.LookupID(this);
+            var storage = id == null
+                ? throw new InvalidOperationException("Could not lookup plugin ID from session plugin manager, did this plugin registered in the player?")
+                : globalPluginManager.GetPluginDataStorage(globalPluginManager.GetPluginProviderOrThrow(id));
+
+            cachedDataStorage = storage;
+            return cachedDataStorage;
         }
     }
 
