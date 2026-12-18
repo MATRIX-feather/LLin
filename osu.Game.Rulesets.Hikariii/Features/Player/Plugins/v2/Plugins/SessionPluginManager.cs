@@ -113,6 +113,9 @@ public partial class SessionPluginManager : CompositeDrawable
 
     public void DisablePlugin(string id)
     {
+        if (id == HikariiiCore.ID)
+            return;
+
         DrawableHikariiiPlugin? plugin;
         trackingPlugins.Remove(id, out plugin);
 
