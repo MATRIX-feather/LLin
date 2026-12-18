@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using osu.Framework.Bindables;
 using osu.Framework.Graphics.Sprites;
+using osu.Framework.Input.Bindings;
 using osu.Framework.Platform;
 using osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SettingsItems;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Config;
@@ -173,4 +174,22 @@ public class HikariiiCore : IHikariiiPluginProvider
     {
         return createSettingsEntriesIfNotSet((HikariiiCoreConfigManager)config);
     }
+
+    private readonly KeyBinding[] keybindings =
+    [
+        new(InputKey.Left, HikariiiRulesetAction.MusicPrev),
+        new(InputKey.Right, HikariiiRulesetAction.MusicNext),
+        new(InputKey.Space, HikariiiRulesetAction.TogglePause),
+
+        new(InputKey.Enter, HikariiiRulesetAction.OpenInSongSelect),
+        new(InputKey.Tab, HikariiiRulesetAction.ToggleOverlayLock),
+        new(InputKey.L, HikariiiRulesetAction.TrackLoop),
+
+        new(InputKey.Comma, HikariiiRulesetAction.TogglePluginPage),
+        new(InputKey.Slash, HikariiiRulesetAction.TogglePlayList),
+
+        new(InputKey.H, HikariiiRulesetAction.LockOverlays)
+    ];
+
+    public KeyBinding[] GetPlayerKeyBindings() => keybindings;
 }

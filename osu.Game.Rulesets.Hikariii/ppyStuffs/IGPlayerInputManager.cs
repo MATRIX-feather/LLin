@@ -7,7 +7,7 @@ using osu.Game.Rulesets.UI;
 
 namespace osu.Game.Rulesets.Hikariii.ppyStuffs
 {
-    public partial class HikariiiPlayerInputManager : RulesetInputManager<HikariiiAction>
+    public partial class HikariiiPlayerInputManager : RulesetInputManager<Hikariii.HikariiiRulesetAction>
     {
         public HikariiiPlayerInputManager(RulesetInfo ruleset)
             : base(ruleset, 0, SimultaneousBindingMode.Unique)

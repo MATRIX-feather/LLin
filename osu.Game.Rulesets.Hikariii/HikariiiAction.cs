@@ -1,6 +1,6 @@
 namespace osu.Game.Rulesets.Hikariii;
 
-public enum HikariiiAction
+public enum HikariiiRulesetAction
 {
     MusicPrev,
     MusicNext,
@@ -10,8 +10,5 @@ public enum HikariiiAction
     TogglePause,
     TrackLoop,
     TogglePlayList,
-    LockOverlays,
-
-    //"Back" Action always handled by GlobalActionContainer
-    //Back
+    LockOverlays
 }
