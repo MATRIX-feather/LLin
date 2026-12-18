@@ -27,7 +27,6 @@ public partial class TestSceneSongPlayerScreenBase : OsuTestScene
 {
     private OsuScreenStack stack = null!;
 
-    private BackButton backButton = null!;
     private ScreenStackFooter screenFooter = null!;
     protected HikariiiPluginHub PluginHub;
     private OsuSpriteText statusText;
@@ -82,16 +81,6 @@ public partial class TestSceneSongPlayerScreenBase : OsuTestScene
 
         cacheAndAdd(new IdleTracker(6000));
 
-        cacheAndAdd(backButton = new BackButton
-        {
-            Anchor = Anchor.BottomLeft,
-            Origin = Anchor.BottomLeft,
-            Action = () =>
-            {
-                if (backButton.State.Value == Visibility.Visible && stack.CurrentScreen != null) stack.Exit();
-            }
-        });
-
         Dependencies.Cache(new OverlayColourProvider(OverlayColourScheme.Pink));
 
         screenFooter = new ScreenStackFooter(stack, new ScreenFooter.BackReceptor())
@@ -132,10 +121,6 @@ public partial class TestSceneSongPlayerScreenBase : OsuTestScene
 
     private void screenSwitch(IScreen lastscreen, IScreen newscreen)
     {
-        if (newscreen is OsuScreen osuScreen)
-            backButton.Show();
-        else
-            backButton.Hide();
     }
 
     private void cacheAndAdd(Drawable drawable)
