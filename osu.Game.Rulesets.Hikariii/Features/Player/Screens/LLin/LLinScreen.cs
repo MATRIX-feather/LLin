@@ -42,12 +42,14 @@ using osu.Game.Rulesets.Hikariii.Features.Player.Interfaces;
 using osu.Game.Rulesets.Hikariii.Features.Player.Interfaces.Plugins;
 using osu.Game.Rulesets.Hikariii.Features.Player.Misc;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins;
+using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Config;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Types;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Extensions;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.BuiltIn.BuiltinControlBar;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.BuiltIn.Core;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.BuiltIn.OsuAudio;
+using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Config;
 using osu.Game.Rulesets.Hikariii.Features.Player.Screens.SongSelect;
 using osu.Game.Rulesets.Hikariii.Features.SystemIntegration.Media;
 using osu.Game.Rulesets.Hikariii.Localisation.LLin;
@@ -77,7 +79,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
         #region 全局依赖
 
         [Resolved]
-        private IHikariiiPluginManager pluginManager { get; set; } = null!;
+        private IHikariiiPluginManager globalPluginManager { get; set; } = null!;
 
         [Resolved]
         private IDialogOverlay dialog { get; set; } = null!;
@@ -153,7 +155,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
 
         public void RequestAudioControl(string name, LocalisableString message, Action? onDeny, Action? onAllow)
         {
-            var provider = pluginManager.GetPluginProvider(name) ?? pluginManager.GetPluginProviderOrThrow(OsuAudio.ID);
+            var provider = globalPluginManager.GetPluginProvider(name) ?? globalPluginManager.GetPluginProviderOrThrow(OsuAudio.ID);
 
             if (provider.CreateDrawablePlugin() is not IProvideAudioControlPlugin)
             {
@@ -178,7 +180,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
 
         private void changeAudioControlProvider(string? next)
         {
-            var provider = pluginManager.GetPluginProvider(next ?? "") ?? pluginManager.GetPluginProviderOrThrow(OsuAudio.ID);
+            var provider = globalPluginManager.GetPluginProvider(next ?? "") ?? globalPluginManager.GetPluginProviderOrThrow(OsuAudio.ID);
             next = provider.GetID();
             if (provider.CreateDrawablePlugin() is not IProvideAudioControlPlugin)
                 throw new InvalidOperationException($"The given plugin {next} does not offer audio control feature.");
@@ -241,7 +243,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
 
         private void changeFunctionBarProvider(string? next)
         {
-            var provider = pluginManager.GetPluginProvider(next ?? "") ?? pluginManager.GetPluginProviderOrThrow(BuiltinControlBar.ID);
+            var provider = globalPluginManager.GetPluginProvider(next ?? "") ?? globalPluginManager.GetPluginProviderOrThrow(BuiltinControlBar.ID);
             next = provider.GetID();
             if (provider.CreateDrawablePlugin() is not IFunctionBarProvider)
                 throw new InvalidOperationException($"The given plugin {next} does not offer function provider feature.");
@@ -534,7 +536,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
 
             trackingBusyList.Add(pl);
 
-            var provider = pluginManager.GetPluginProviderOrThrow(sessionPluginID);
+            var provider = globalPluginManager.GetPluginProviderOrThrow(sessionPluginID);
             busyIndicator.PutBusy(busyID, provider.GetPluginDescription().Name, description);
 
             if (busyIndicator.State.Value != Visibility.Visible)
@@ -762,12 +764,16 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
         [BackgroundDependencyLoader]
         private void load(IdleTracker idleTracker, FrameworkConfigManager fcm)
         {
-            // register core config early.
-            var config = pluginManager.TryGetPluginConfigOrThrow<HikariiiCoreConfigManager>(
-                pluginManager.GetPluginProviderOrThrow(HikariiiCore.ID)
-            );
+            foreach (var kvp in globalPluginManager.GetAllPluginProviders())
+            {
+                var pluginConfig = globalPluginManager.TryGetPluginConfig<IPluginConfigManager>(kvp.Value);
+                if (pluginConfig is null or DummyPluginConfigManager) continue;
 
-            dependencies.Cache(config);
+                dependencies.Cache(pluginConfig);
+            }
+
+            if (dependencies.Get(typeof(HikariiiCoreConfigManager)) is not HikariiiCoreConfigManager config)
+                throw new Exception("We have cached all available plugin configs, but HikariiiCoreConfigManager is missing!");
 
             inputManager = GetContainingInputManager();
 
@@ -945,16 +951,17 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
             }
 
             //加载插件
-            foreach (var provider in SessionPluginManager.AllowedPluginProviders())
+            foreach (var kvp in globalPluginManager.GetAllPluginProviders())
             {
                 try
                 {
-                    loadPluginAsync((provider.GetID(), SessionPluginManager.EnablePlugin(provider.GetID()))).Wait();
+                    if (sessionPluginManager.IsPluginProviderAllowed(kvp.Key))
+                        loadPluginAsync((kvp.Key, SessionPluginManager.EnablePlugin(kvp.Key))).Wait();
 
-                    foreach (var sidebarPageMetadata in provider.CreateSidebarPages())
+                    foreach (var sidebarPageMetadata in kvp.Value.CreateSidebarPages())
                     {
                         PluginCustomPageContainer pageContainer;
-                        sidebar.Add(pageContainer = new PluginCustomPageContainer(provider.GetID(), sidebarPageMetadata.pageFunc)
+                        sidebar.Add(pageContainer = new PluginCustomPageContainer(kvp.Key, sidebarPageMetadata.pageFunc)
                         {
                             Title = sidebarPageMetadata.name,
                             Icon = sidebarPageMetadata.icon
@@ -982,7 +989,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
                 }
                 catch (Exception e)
                 {
-                    Logging.LogError(e, $"Failed to load drawable plugin upon startup {provider.GetID()}.");
+                    Logging.LogError(e, $"Failed to load drawable plugin upon startup: {kvp.Key}.");
                 }
             }
 
@@ -1072,7 +1079,6 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
         {
             string id = pair.id;
             var targetPlugin = pair.plugin;
-            var provider = pluginManager.GetPluginProviderOrThrow(id);
 
             bool hasExistingToken = cancellationTokenSources.TryGetValue(id, out var cancellationTokenSource);
 
@@ -1085,7 +1091,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
             Logging.Log($"Loading {id}");
             var loadMaster = sessionPluginManager.GetPluginOrThrow(HikariiiCore.ID);
 
-            ShowBusy(loadMaster, $"load_{id}", LLinBaseStrings.LoadingPluginX(pluginManager.GetPluginProviderOrThrow(id).GetPluginDescription().Name));
+            ShowBusy(loadMaster, $"load_{id}", LLinBaseStrings.LoadingPluginX(globalPluginManager.GetPluginProviderOrThrow(id).GetPluginDescription().Name));
 
             var tokenSource = new CancellationTokenSource();
             cancellationTokenSources[id] = tokenSource;

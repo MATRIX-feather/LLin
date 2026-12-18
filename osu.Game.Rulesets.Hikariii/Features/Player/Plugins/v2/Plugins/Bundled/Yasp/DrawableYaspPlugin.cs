@@ -5,7 +5,6 @@ using osu.Framework.Bindables;
 using osu.Framework.Graphics;
 using osu.Game.Beatmaps;
 using osu.Game.Rulesets.Hikariii.Features.Player.Interfaces.Plugins;
-using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Extensions;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.Yasp.Config;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.Yasp.Panels;
 
@@ -17,17 +16,9 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
 
         public override ContentLayerType ContentLayer => ContentLayerType.Foreground;
 
-        public DrawableYaspPlugin(IHikariiiPluginProvider provider)
-        {
-            this.Provider = provider;
-            Name = "YASP";
-            RelativeSizeAxes = Axes.Both;
-        }
-
         private readonly Bindable<PanelType> panelType = new Bindable<PanelType>();
 
         private WorkingBeatmap? currentWorkingBeatmap;
-        public readonly IHikariiiPluginProvider Provider;
 
         private Drawable createContent()
         {
@@ -61,20 +52,14 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
 
         public override bool HasExitAnimation => true;
 
-        private DependencyContainer dependencies;
-
-        protected override IReadOnlyDependencyContainer CreateChildDependencies(IReadOnlyDependencyContainer parent)
-            => dependencies = new DependencyContainer(base.CreateChildDependencies(parent));
-
         private CancellationTokenSource? cancellationTokenSource;
 
         [BackgroundDependencyLoader]
-        private void load(IHikariiiPluginManager pluginManager)
+        private void load(YaspConfigManager config)
         {
-            var config = pluginManager.TryGetPluginConfigOrThrow<YaspConfigManager>(Provider.GetID());
-            config.BindWith(YaspSettings.PanelType, panelType);
+            RelativeSizeAxes = Axes.Both;
 
-            dependencies.Cache(config);
+            config.BindWith(YaspSettings.PanelType, panelType);
 
             panelType.BindValueChanged(v =>
             {

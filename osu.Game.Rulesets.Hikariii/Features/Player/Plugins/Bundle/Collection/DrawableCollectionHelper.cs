@@ -13,7 +13,6 @@ using osu.Game.Rulesets.Hikariii.Features.Player.Misc;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.Collection.Chooser;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.Collection.Config;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.Collection.Sorter;
-using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Extensions;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins;
 using Realms;
 
@@ -43,9 +42,8 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.Collection
         private readonly Bindable<SortMethod> sortMethod = new Bindable<SortMethod>(SortMethod.MostDifficultFirst);
 
         [BackgroundDependencyLoader]
-        private void load(IHikariiiPluginManager globalPluginManager)
+        private void load(CollectionHelperConfigManager config)
         {
-            var config = globalPluginManager.TryGetPluginConfigOrThrow<CollectionHelperConfigManager>(CollectionHelperProvider.ID);
             config.BindWith(CollectionSettings.EnableRandom, enableRandom);
             config.BindWith(CollectionSettings.BeatmapSortMethod, sortMethod);
 

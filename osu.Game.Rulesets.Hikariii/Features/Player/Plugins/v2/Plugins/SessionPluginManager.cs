@@ -45,6 +45,11 @@ public partial class SessionPluginManager : CompositeDrawable
         ];
     }
 
+    public bool IsPluginProviderAllowed(string id)
+    {
+        return allowedPlugins.Contains(id);
+    }
+
     public string? LookupID(DrawableHikariiiPlugin plugin)
     {
         foreach (var keyValuePair in trackingPlugins!)

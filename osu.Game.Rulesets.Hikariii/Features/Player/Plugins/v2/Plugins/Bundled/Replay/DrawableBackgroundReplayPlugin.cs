@@ -10,7 +10,6 @@ using osu.Game.Beatmaps;
 using osu.Game.Database;
 using osu.Game.Online.API;
 using osu.Game.Online.Leaderboards;
-using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Extensions;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.Replay.Config;
 using osu.Game.Scoring;
 using osu.Game.Screens.Play.Leaderboards;
@@ -19,11 +18,6 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
 
 public partial class DrawableBackgroundReplayPlugin : DrawableHikariiiPlugin
 {
-    public DrawableBackgroundReplayPlugin()
-    {
-        Depth = float.MaxValue;
-    }
-
     public override ContentLayerType ContentLayer => ContentLayerType.Foreground;
 
     private ScoreManager scoreManager = null!;
@@ -52,8 +46,9 @@ public partial class DrawableBackgroundReplayPlugin : DrawableHikariiiPlugin
     private readonly BindableBool onlyPassedScores = new BindableBool();
 
     [BackgroundDependencyLoader]
-    private void load(IHikariiiPluginManager globalPluginManager)
+    private void load(ReplayConfigManager config)
     {
+        Depth = float.MaxValue;
         RelativeSizeAxes = Axes.Both;
         InternalChild = contentContainer = new Container
         {
@@ -61,7 +56,6 @@ public partial class DrawableBackgroundReplayPlugin : DrawableHikariiiPlugin
             Name = "Replay player container"
         };
 
-        var config = globalPluginManager.TryGetPluginConfigOrThrow<ReplayConfigManager>(ReplayPluginProvider.ID);
         config.BindWith(ReplaySettings.UseAutoplay, autoplayPreference);
         config.BindWith(ReplaySettings.OnlyUsePassedScores, onlyPassedScores);
 
