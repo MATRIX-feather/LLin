@@ -95,20 +95,6 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Interfaces
         public void OnBeatmapChanged(Action<WorkingBeatmap> action, object sender, bool runOnce = false);
 
         /// <summary>
-        /// 注册插件KeyBind
-        /// </summary>
-        /// <param name="plugin">发起插件</param>
-        /// <param name="keybind">目标KeyBind</param>
-        public void RegisterPluginKeybind(DrawableHikariiiPlugin plugin, PluginKeybind keybind);
-
-        /// <summary>
-        /// 撤销一个插件的KeyBind绑定
-        /// </summary>
-        /// <param name="plugin">发起插件</param>
-        /// <param name="keybind">目标KeyBind, 如果是null则撤销该插件的所有按键绑定</param>
-        public void UnRegisterPluginKeybind(DrawableHikariiiPlugin plugin, PluginKeybind? keybind = null);
-
-        /// <summary>
         /// 获取当前播放器信息
         /// </summary>
         /// <returns>播放器信息</returns>

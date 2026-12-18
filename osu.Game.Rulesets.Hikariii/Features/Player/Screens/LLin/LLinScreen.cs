@@ -53,7 +53,6 @@ using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Config;
 using osu.Game.Rulesets.Hikariii.Features.Player.Screens.SongSelect;
 using osu.Game.Rulesets.Hikariii.Features.SystemIntegration.Media;
 using osu.Game.Rulesets.Hikariii.Localisation.LLin;
-using osu.Game.Rulesets.Hikariii.ppyStuffs;
 using osu.Game.Rulesets.Mods;
 using osu.Game.Rulesets.Objects;
 using osu.Game.Screens;
@@ -324,62 +323,12 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
 
         #region 按键绑定、输入处理
 
-        private readonly Dictionary<PluginKeybind, DrawableHikariiiPlugin> pluginKeyBindings = new();
-
-        private readonly Dictionary<HikariiiAction, Action> internalKeyBindings = new();
-
-        public void RegisterPluginKeybind(DrawableHikariiiPlugin plugin, PluginKeybind keybind)
-        {
-            if (pluginKeyBindings.Any(b => (b.Value == plugin && b.Key.Key == keybind.Key)))
-                throw new InvalidOperationException($"{plugin}已经注册过一个相同的{keybind}了");
-
-            keybind.Id = pluginKeyBindings.Count + 1;
-
-            pluginKeyBindings[keybind] = plugin;
-        }
-
-        public void UnRegisterPluginKeybind(DrawableHikariiiPlugin plugin, PluginKeybind? keybind = null)
-        {
-            //查找插件是pl的绑定
-            if (keybind == null)
-            {
-                var bindings = pluginKeyBindings.Where(b => b.Value == plugin);
-
-                foreach (var bind in bindings)
-                    pluginKeyBindings.Remove(bind.Key);
-            }
-            else
-                pluginKeyBindings.Remove(keybind);
-        }
-
-        private void initInternalKeyBindings()
-        {
-            internalKeyBindings[HikariiiAction.MusicPrev] = () => prevButton.Active();
-            internalKeyBindings[HikariiiAction.MusicNext] = () => nextButton.Active();
-            internalKeyBindings[HikariiiAction.OpenInSongSelect] = () => soloButton.Active();
-            internalKeyBindings[HikariiiAction.ToggleOverlayLock] = () => lockButton.Active();
-            internalKeyBindings[HikariiiAction.TogglePluginPage] = () => pluginButton.Active();
-            internalKeyBindings[HikariiiAction.TogglePause] = () => songProgressButton.Active();
-            internalKeyBindings[HikariiiAction.TrackLoop] = () => loopToggleButton.Active();
-            internalKeyBindings[HikariiiAction.TogglePlayList] = () => sidebarToggleButton.Active();
-            internalKeyBindings[HikariiiAction.LockOverlays] = () => disableChangesButton.Active();
-        }
-
         protected override bool OnMouseMove(MouseMoveEvent e)
         {
             tryMakeActive(false);
             showFunctionControlTemporary();
 
             return base.OnMouseMove(e);
-        }
-
-        protected override bool OnKeyDown(KeyDownEvent e)
-        {
-            //查找插件按键绑定并执行
-            var target = pluginKeyBindings.FirstOrDefault(b => b.Key.Key == e.Key).Key;
-            target?.Action.Invoke();
-
-            return target != null;
         }
 
         protected override void OnHoverLost(HoverLostEvent e)
@@ -689,6 +638,8 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
 
         //endregion Bottom Safe Area
 
+        private readonly HikariiiKeybindingContainer keybindingContainer;
+
         private readonly Container backgroundLayer;
         private readonly Container foregroundLayer;
         private readonly Container overlayLayer;
@@ -722,35 +673,39 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
         {
             SessionMagicCode = RNG.Next(int.MinValue / 3, int.MaxValue / 3);
 
-            InternalChildren =
-            [
-                tracker,
-                hashResolver,
-                backgroundLayer = new Container
-                {
-                    RelativeSizeAxes = Axes.Both,
-                    Name = "背景层",
-                    Anchor = Anchor.Centre,
-                    Origin = Anchor.Centre
-                },
-                foregroundLayer = new Container
-                {
-                    RelativeSizeAxes = Axes.Both,
-                    Name = "前景层",
-                    Anchor = Anchor.Centre,
-                    Origin = Anchor.Centre
-                },
-                overlayLayer = new Container
-                {
-                    RelativeSizeAxes = Axes.Both,
-                    Depth = float.MinValue,
-                    Name = "覆盖层",
-                    Children =
-                    [
-                        new ScrollAdjustsVolume()
-                    ]
-                }
-            ];
+            InternalChild = keybindingContainer = new HikariiiKeybindingContainer
+            {
+                RelativeSizeAxes = Axes.Both,
+                Children =
+                [
+                    tracker,
+                    hashResolver,
+                    backgroundLayer = new Container
+                    {
+                        RelativeSizeAxes = Axes.Both,
+                        Name = "背景层",
+                        Anchor = Anchor.Centre,
+                        Origin = Anchor.Centre
+                    },
+                    foregroundLayer = new Container
+                    {
+                        RelativeSizeAxes = Axes.Both,
+                        Name = "前景层",
+                        Anchor = Anchor.Centre,
+                        Origin = Anchor.Centre
+                    },
+                    overlayLayer = new Container
+                    {
+                        RelativeSizeAxes = Axes.Both,
+                        Depth = float.MinValue,
+                        Name = "覆盖层",
+                        Children =
+                        [
+                            new ScrollAdjustsVolume()
+                        ]
+                    }
+                ]
+            };
         }
 
         [Cached(type: typeof(ISamplePlaybackDisabler))]
@@ -950,6 +905,8 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
                 Logging.LogError(e, "无法绑定Framework设置");
             }
 
+            List<HikariiiCustomAction> customActions = [];
+
             //加载插件
             foreach (var kvp in globalPluginManager.GetAllPluginProviders())
             {
@@ -983,8 +940,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
 
                         if (sidebarPageMetadata.preferredShortcutKey == null) continue;
 
-                        //todo: FIXME plugin page keybind
-                        //RegisterPluginKeybind(pl, new PluginKeybind((Key)sidebarPageMetadata.preferredShortcutKey, () => buttonWrapper.Active()));
+                        customActions.Add(new HikariiiCustomAction((InputKey)sidebarPageMetadata.preferredShortcutKey, new HikariiiGeneratedAction(() => buttonWrapper.Active())));
                     }
                 }
                 catch (Exception e)
@@ -992,6 +948,15 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
                     Logging.LogError(e, $"Failed to load drawable plugin upon startup: {kvp.Key}.");
                 }
             }
+
+            HikariiiCustomAction[] pluginBindings = globalPluginManager.GetAllPluginProviders()
+                                                                       .Values
+                                                                       .SelectMany(p => p.GetPlayerKeyBindings())
+                                                                       .Select(kb => new HikariiiCustomAction(kb.KeyCombination, kb.Action))
+                                                                       .ToArray();
+
+            keybindingContainer.OnLoadComplete += _ => keybindingContainer.SetBindings([.. customActions, .. pluginBindings]);
+            SessionPluginManager.GetPluginWithTypeOrThrow<DrawableHikariiiCore>(HikariiiCore.ID).OnActionPressed += hikariiiActionPressed;
 
             SessionPluginManager.OnPluginEnable += pair => loadPluginAsync(pair);
             SessionPluginManager.OnPluginDisable += discardPlugin;
@@ -1016,16 +981,6 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
             {
                 if (v.NewValue) tryMakeIdle(false);
             });
-
-            //设置键位
-            initInternalKeyBindings();
-
-            var rsInputHandler = new RulesetInputHandler(internalKeyBindings, this);
-            var rsInput = new HikariiiPlayerInputManager(HikariiiPlayerRuleset.GetRulesetInfo()!);
-            rsInput.Add(rsInputHandler);
-            rulesetInput = rsInputHandler;
-
-            AddInternal(rsInput);
 
             //当插件卸载时调用onPluginUnload
 
@@ -1159,8 +1114,8 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
             bool blockInput = tracker.ShouldBlockFirstInput();
             if (blockInput) tracker.ClearHistory();
 
-            if (rulesetInput != null)
-                rulesetInput.BlockNextAction = blockInput;
+            /*if (rulesetInput != null)
+                rulesetInput.BlockNextAction = blockInput;*/
 
             focusNum++;
             int currentFocusNum = focusNum;
@@ -1169,8 +1124,8 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
             {
                 if (focusNum != currentFocusNum) return;
 
-                if (rulesetInput != null)
-                    rulesetInput.BlockNextAction = false;
+                /*if (rulesetInput != null)
+                    rulesetInput.BlockNextAction = false;*/
             });
 
             base.OnFocus(e);
@@ -1180,15 +1135,13 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
 
         protected override void OnFocusLost(FocusLostEvent e)
         {
-            if (rulesetInput != null)
-                rulesetInput.BlockNextAction = true;
+            /*if (rulesetInput != null)
+                rulesetInput.BlockNextAction = true;*/
 
             base.OnFocusLost(e);
         }
 
         private readonly InputManagerTracker tracker = new();
-
-        private RulesetInputHandler? rulesetInput;
 
         private DrawableTrack? prevTrack;
 
@@ -1313,8 +1266,8 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
         {
             base.OnResuming(e);
 
-            if (rulesetInput != null)
-                rulesetInput.BlockNextAction = false;
+            /*if (rulesetInput != null)
+                rulesetInput.BlockNextAction = false;*/
 
             //更新Mod
             lastScreenMods = ((OsuScreen)e.Last).Mods.Value;
@@ -1406,6 +1359,51 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
                 this.Exit();
 
             return true;
+        }
+
+        private void hikariiiActionPressed(HikariiiRulesetAction action)
+        {
+            switch (action)
+            {
+                case HikariiiRulesetAction.MusicPrev:
+                    prevButton.Active();
+                    break;
+
+                case HikariiiRulesetAction.MusicNext:
+                    nextButton.Active();
+                    break;
+
+                case HikariiiRulesetAction.OpenInSongSelect:
+                    soloButton.Active();
+                    break;
+
+                case HikariiiRulesetAction.ToggleOverlayLock:
+                    lockButton.Active();
+                    break;
+
+                case HikariiiRulesetAction.TogglePluginPage:
+                    pluginButton.Active();
+                    break;
+
+                case HikariiiRulesetAction.TogglePause:
+                    songProgressButton.Active();
+                    break;
+
+                case HikariiiRulesetAction.TrackLoop:
+                    loopToggleButton.Active();
+                    break;
+
+                case HikariiiRulesetAction.TogglePlayList:
+                    sidebarToggleButton.Active();
+                    break;
+
+                case HikariiiRulesetAction.LockOverlays:
+                    disableChangesButton.Active();
+                    break;
+
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(action), action, null);
+            }
         }
 
         public bool OnPressed(KeyBindingPressEvent<GlobalAction> e)

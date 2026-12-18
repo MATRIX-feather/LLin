@@ -77,18 +77,18 @@ namespace osu.Game.Rulesets.Hikariii
 
         public override IEnumerable<KeyBinding> GetDefaultKeyBindings(int variant = 0) => new KeyBinding[]
         {
-            new KeyBinding(InputKey.Left, HikariiiAction.MusicPrev),
-            new KeyBinding(InputKey.Right, HikariiiAction.MusicNext),
-            new KeyBinding(InputKey.Space, HikariiiAction.TogglePause),
+            new KeyBinding(InputKey.Left, HikariiiRulesetAction.MusicPrev),
+            new KeyBinding(InputKey.Right, HikariiiRulesetAction.MusicNext),
+            new KeyBinding(InputKey.Space, HikariiiRulesetAction.TogglePause),
 
-            new KeyBinding(InputKey.Enter, HikariiiAction.OpenInSongSelect),
-            new KeyBinding(InputKey.Tab, HikariiiAction.ToggleOverlayLock),
-            new KeyBinding(InputKey.L, HikariiiAction.TrackLoop),
+            new KeyBinding(InputKey.Enter, HikariiiRulesetAction.OpenInSongSelect),
+            new KeyBinding(InputKey.Tab, HikariiiRulesetAction.ToggleOverlayLock),
+            new KeyBinding(InputKey.L, HikariiiRulesetAction.TrackLoop),
 
-            new KeyBinding(InputKey.Comma, HikariiiAction.TogglePluginPage),
-            new KeyBinding(InputKey.Slash, HikariiiAction.TogglePlayList),
+            new KeyBinding(InputKey.Comma, HikariiiRulesetAction.TogglePluginPage),
+            new KeyBinding(InputKey.Slash, HikariiiRulesetAction.TogglePlayList),
 
-            new KeyBinding(InputKey.H, HikariiiAction.LockOverlays)
+            new KeyBinding(InputKey.H, HikariiiRulesetAction.LockOverlays)
         };
 
         public override Drawable CreateIcon() => new HikariiiIcon()

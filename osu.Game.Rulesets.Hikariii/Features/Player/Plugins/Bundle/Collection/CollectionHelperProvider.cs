@@ -1,5 +1,6 @@
 using System;
 using osu.Framework.Graphics.Sprites;
+using osu.Framework.Input.Bindings;
 using osu.Framework.Localisation;
 using osu.Framework.Platform;
 using osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SettingsItems;
@@ -10,7 +11,6 @@ using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Config;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins;
 using osu.Game.Rulesets.Hikariii.Localisation.LLin;
 using osu.Game.Rulesets.Hikariii.Localisation.LLin.Plugins;
-using osuTK.Input;
 
 namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.Collection
 {
@@ -34,7 +34,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.Collection
             => new DrawableCollectionHelper();
 
         public SidebarPageMetadata[] CreateSidebarPages()
-            => [new(FontAwesome.Solid.Check, "Collections page", CollectionStrings.EntryTooltip, () => new CollectionPluginPage(), Key.Period)];
+            => [new(FontAwesome.Solid.Check, "Collections page", CollectionStrings.EntryTooltip, () => new CollectionPluginPage(), InputKey.C)];
 
         public SettingsEntry[] GetSettingsEntries(IPluginConfigManager ipcm)
         {

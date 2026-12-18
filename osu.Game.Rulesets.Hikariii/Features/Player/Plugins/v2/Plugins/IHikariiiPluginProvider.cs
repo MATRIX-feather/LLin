@@ -1,4 +1,5 @@
 using System;
+using osu.Framework.Input.Bindings;
 using osu.Framework.Platform;
 using osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SettingsItems;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Config;
@@ -22,4 +23,6 @@ public interface IHikariiiPluginProvider
     public SettingsEntry[] GetSettingsEntries(IPluginConfigManager config);
 
     public SidebarPageMetadata[] CreateSidebarPages() => [];
+
+    public KeyBinding[] GetPlayerKeyBindings() => [];
 }
