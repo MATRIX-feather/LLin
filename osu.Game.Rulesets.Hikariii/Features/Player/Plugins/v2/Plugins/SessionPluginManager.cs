@@ -26,10 +26,16 @@ public partial class SessionPluginManager : CompositeDrawable
     private void load(HikariiiCoreConfigManager config)
     {
         config.BindWith(HikariiiCoreSetting.EnabledPlugins, configEnabledPluginNames);
-        loadAllowedPlugins(configEnabledPluginNames.Value);
+        findAllowedPlugins(configEnabledPluginNames.Value);
+
+        if (!IsPluginProviderAllowed(HikariiiCore.ID))
+        {
+            Logging.Log("Someone made a stupid decision...");
+            EnablePlugin(HikariiiCore.ID);
+        }
     }
 
-    private void loadAllowedPlugins(string configValue)
+    private void findAllowedPlugins(string configValue)
     {
         string[] fullList = [.. configValue.Split(",").Where(s => !string.IsNullOrEmpty(s))];
         allowedPlugins.AddRange(fullList);
@@ -113,9 +119,6 @@ public partial class SessionPluginManager : CompositeDrawable
 
     public void DisablePlugin(string id)
     {
-        if (id == HikariiiCore.ID)
-            return;
-
         DrawableHikariiiPlugin? plugin;
         trackingPlugins.Remove(id, out plugin);
 
