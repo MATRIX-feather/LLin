@@ -26,7 +26,6 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar.PluginsPag
         public PluginsSection()
         {
             Title = "插件";
-            //Icon = FontAwesome.Solid.Boxes;
         }
 
         private readonly IDictionary<string, PluginPiece> pluginPieces = new Dictionary<string, PluginPiece>();
@@ -64,9 +63,6 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar.PluginsPag
                     }
                 }
             });
-
-            manager.OnPluginEnable += pair => activate(pair.id);
-            manager.OnPluginDisable += pair => deactivate(pair.id);
         }
 
         protected override void LoadComplete()
@@ -76,10 +72,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar.PluginsPag
                 string id = pl.Key;
                 PluginPiece pluginPiece;
 
-                Add(pluginPiece = new PluginPiece(id)
-                {
-                    PluginDisabled = { Value = !manager.IsPluginEnabled(id) }
-                });
+                Add(pluginPiece = new PluginPiece(id));
                 pluginPieces[id] = pluginPiece;
             }
 
@@ -90,24 +83,6 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar.PluginsPag
             FillFlow.LayoutDuration = 250;
 
             base.LoadComplete();
-        }
-
-        private void activate(string id)
-        {
-            bool hasExistingPiece = pluginPieces.TryGetValue(id, out PluginPiece pluginPiece);
-
-            if (!hasExistingPiece)
-                return;
-
-            pluginPiece!.PluginDisabled.Value = false;
-        }
-
-        private void deactivate(string id)
-        {
-            pluginPieces.TryGetValue(id, out PluginPiece pluginPiece);
-            if (pluginPiece == null) return;
-
-            pluginPiece.PluginDisabled.Value = true;
         }
     }
 }

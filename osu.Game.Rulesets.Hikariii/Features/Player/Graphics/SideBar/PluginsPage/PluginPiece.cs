@@ -11,7 +11,6 @@ using osu.Framework.Graphics.Sprites;
 using osu.Framework.Graphics.Textures;
 using osu.Framework.Input.Events;
 using osu.Framework.Localisation;
-using osu.Framework.Logging;
 using osu.Game.Graphics;
 using osu.Game.Graphics.Sprites;
 using osu.Game.Graphics.UserInterface;
@@ -43,7 +42,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar.PluginsPag
         [Resolved]
         private IDialogOverlay dialog { get; set; }
 
-        public readonly BindableBool PluginDisabled = new BindableBool();
+        public readonly BindableBool PluginEnabled = new BindableBool();
         private GridContainer buttonsGrid;
         private Circle statusCircle;
         private Box bgBox;
@@ -53,11 +52,8 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar.PluginsPag
         [Resolved]
         private SessionPluginManager manager { get; set; }
 
-        [Resolved]
-        private IHikariiiPluginManager plugins { get; set; }
-
         [BackgroundDependencyLoader]
-        private void load()
+        private void load(SessionPluginManager sessionPluginManager, IHikariiiPluginManager globalPluginManager)
         {
             Width = 610;
             AutoSizeAxes = Axes.Y;
@@ -71,7 +67,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar.PluginsPag
 
             Anchor = Origin = Anchor.TopCentre;
 
-            provider = plugins.GetPluginProviderOrThrow(Id);
+            provider = globalPluginManager.GetPluginProviderOrThrow(Id);
             var desc = provider.GetPluginDescription();
 
             InternalChildren = new Drawable[]
@@ -199,13 +195,14 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar.PluginsPag
                 new HoverClickSounds()
             };
 
-            PluginDisabled.BindValueChanged(v =>
+            PluginEnabled.BindTarget = sessionPluginManager.GetPluginStateBindable(Id);
+            PluginEnabled.BindValueChanged(v =>
             {
-                enableButton.Enabled.Value = v.NewValue;
-                disableButton.Enabled.Value = !v.NewValue;
+                enableButton.Enabled.Value = !v.NewValue;
+                disableButton.Enabled.Value = v.NewValue;
                 statusCircle.FadeColour(v.NewValue
-                    ? colourProvider.Background5
-                    : colourProvider.Light2, 200, Easing.OutQuint);
+                    ? colourProvider.Light2
+                    : colourProvider.Background5, 200, Easing.OutQuint);
             }, true);
 
             colourProvider.HueColour.BindValueChanged(_ => updateColors(), true);
@@ -221,8 +218,6 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar.PluginsPag
                 Color4.White);
 
             BorderColour = HasFocus ? colourProvider.Light2 : Color4.White;
-
-            Logging.Log(level: LogLevel.Important, message: "FIXME: implement status circle change");
         }
 
         public override void Hide()

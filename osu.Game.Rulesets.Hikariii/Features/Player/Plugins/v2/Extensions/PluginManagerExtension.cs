@@ -1,6 +1,4 @@
 using System;
-using System.Linq;
-using osu.Game.Rulesets.Hikariii.Features.Player.Interfaces.Plugins;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Config;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.BuiltIn.Core;
@@ -31,23 +29,8 @@ public static class PluginManagerExtension
 
     public static void AttachAudioAndFunctionbarConfigChanges(this IHikariiiPluginManager manager)
     {
-        refreshAvailableAudioAndFunctionControls(manager);
-        manager.OnPluginRegister += pair => refreshAvailableAudioAndFunctionControls(manager);
-    }
-
-    private static void refreshAvailableAudioAndFunctionControls(IHikariiiPluginManager manager)
-    {
-        var providers = manager.GetAllPluginProviders().Values;
-        var hikariiiCore = manager.GetPluginProviderOrThrow(HikariiiCore.ID) as HikariiiCore;
-        IHikariiiPluginProvider[] audios = providers
-                                           .Where(p => p.CreateDrawablePlugin() is IProvideAudioControlPlugin)
-                                           .ToArray();
-
-        IHikariiiPluginProvider[] funcs = providers
-                                          .Where(p => p.CreateDrawablePlugin() is IFunctionBarProvider)
-                                          .ToArray();
-
-        hikariiiCore!.UpdateAvailableAudioControllers(audios);
-        hikariiiCore.UpdateAvailableFunctionControls(funcs);
+        var hikariiiCore = manager.GetPluginProviderOrThrow(HikariiiCore.ID) as HikariiiCore ?? throw new Exception("No HikariiiCore found, cannot attach changes.");
+        hikariiiCore.GlobalPluginManager = manager;
+        manager.OnPluginRegister += pair => hikariiiCore.UpdatePluginList();
     }
 }
