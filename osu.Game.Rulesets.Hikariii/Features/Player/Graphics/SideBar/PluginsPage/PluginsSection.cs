@@ -26,7 +26,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar.PluginsPag
         public PluginsSection()
         {
             Title = "插件";
-            Icon = FontAwesome.Solid.Boxes;
+            //Icon = FontAwesome.Solid.Boxes;
         }
 
         private readonly IDictionary<string, PluginPiece> pluginPieces = new Dictionary<string, PluginPiece>();
