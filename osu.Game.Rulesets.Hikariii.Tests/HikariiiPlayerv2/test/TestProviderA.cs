@@ -8,7 +8,6 @@ using osu.Framework.Input.Events;
 using osu.Framework.Platform;
 using osu.Game.Graphics.Sprites;
 using osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SettingsItems;
-using osu.Game.Rulesets.Hikariii.Features.Player.Input;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Config;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins;
@@ -54,7 +53,7 @@ namespace osu.Game.Rulesets.Hikariii.Tests.HikariiiPlayerv2.test
         ActionB
     }
 
-    public partial class DrawableTestA : DrawableHikariiiPlugin<TestAKeys>
+    public partial class DrawableTestA : DrawableHikariiiPlugin, IKeyBindingHandler<TestAKeys>
     {
         private OsuSpriteText text;
         public override ContentLayerType ContentLayer => ContentLayerType.Foreground;
@@ -104,13 +103,13 @@ namespace osu.Game.Rulesets.Hikariii.Tests.HikariiiPlayerv2.test
                 .ScaleTo(new Vector2(0.6f), 300, Easing.OutQuint);
         }
 
-        public override bool OnPressed(KeyBindingPressEvent<TestAKeys> e)
+        public bool OnPressed(KeyBindingPressEvent<TestAKeys> e)
         {
             text.Text = $"Pressed: {e.Action}";
             return true;
         }
 
-        public override void OnReleased(KeyBindingReleaseEvent<TestAKeys> e)
+        public void OnReleased(KeyBindingReleaseEvent<TestAKeys> e)
         {
             text.Text = $"Released: {e.Action}";
         }
