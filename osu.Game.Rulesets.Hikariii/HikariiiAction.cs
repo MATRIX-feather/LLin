@@ -6,9 +6,7 @@ public enum HikariiiRulesetAction
     MusicNext,
     OpenInSongSelect,
     ToggleOverlayLock,
-    TogglePluginPage,
     TogglePause,
     TrackLoop,
-    TogglePlayList,
     LockOverlays
 }

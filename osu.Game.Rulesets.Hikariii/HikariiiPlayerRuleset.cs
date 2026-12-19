@@ -85,9 +85,6 @@ namespace osu.Game.Rulesets.Hikariii
             new KeyBinding(InputKey.Tab, HikariiiRulesetAction.ToggleOverlayLock),
             new KeyBinding(InputKey.L, HikariiiRulesetAction.TrackLoop),
 
-            new KeyBinding(InputKey.Comma, HikariiiRulesetAction.TogglePluginPage),
-            new KeyBinding(InputKey.Slash, HikariiiRulesetAction.TogglePlayList),
-
             new KeyBinding(InputKey.H, HikariiiRulesetAction.LockOverlays)
         };
 
