@@ -638,8 +638,6 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
 
         //endregion Bottom Safe Area
 
-        private readonly HikariiiKeybindingContainer keybindingContainer;
-
         private readonly Container backgroundLayer;
         private readonly Container foregroundLayer;
         private readonly Container overlayLayer;
