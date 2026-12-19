@@ -228,9 +228,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
         private ButtonWrapper soloButton = null!;
         private ButtonWrapper prevButton = null!;
         private ButtonWrapper nextButton = null!;
-        private ButtonWrapper pluginButton = null!;
         private ButtonWrapper disableChangesButton = null!;
-        private ButtonWrapper sidebarToggleButton = null!;
 
         private ToggleableButtonWrapper loopToggleButton = null!;
         private ToggleableButtonWrapper lockButton = null!;
@@ -767,7 +765,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
                     Description = LLinBaseStrings.Next,
                     Type = FunctionType.Audio
                 },
-                pluginButton = new ButtonWrapper
+                new ButtonWrapper
                 {
                     Icon = FontAwesome.Solid.Plug,
                     Description = LLinBaseStrings.ViewPlugins,
@@ -829,7 +827,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
                     Description = LLinBaseStrings.ViewInSongSelect,
                     Type = FunctionType.Misc
                 },
-                sidebarToggleButton = new ButtonWrapper
+                new ButtonWrapper
                 {
                     Icon = FontAwesome.Solid.List,
                     Action = () =>
@@ -933,7 +931,9 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
                 }
             }
 
-            SessionPluginManager.GetPluginWithTypeOrThrow<DrawableHikariiiCore>(HikariiiCore.ID).OnActionPressed += hikariiiActionPressed;
+            var hikariiiCore = SessionPluginManager.GetPluginWithTypeOrThrow<DrawableHikariiiCore>(HikariiiCore.ID);
+            hikariiiCore.OnActionPressed += hikariiiActionPressed;
+            hikariiiCore.OnSidebarPagePressed += sidebar.ShowComponentOrHide;
 
             SessionPluginManager.OnPluginEnable += pair => loadPluginAsync(pair);
             SessionPluginManager.OnPluginDisable += discardPlugin;
@@ -992,8 +992,8 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
 
             if (targetDrawable.Parent is Container container)
                 this.Delay(plugin.HasExitAnimation ? 3000 : 0).Schedule(() => container.Remove(targetDrawable, true));
-            else
-                throw new InvalidOperationException($"PANIC! Parent of the drawable plugin {pair.id} -> {plugin} is neither a Container nor a KeyBindingContainer, this should not happen! is the plugin already disabled?");
+            else if (targetDrawable.Parent != null)
+                throw new InvalidOperationException($"PANIC! Parent of the drawable plugin {pair.id} -> {plugin} is neither a Container nor a KeyBindingContainer: '{targetDrawable.Parent}', this should not happen!");
 
             if (this.currentFunctionBar != null && this.currentFunctionBar == plugin)
                 changeFunctionBarProvider(BuiltinControlBar.ID);
@@ -1376,20 +1376,12 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
                     lockButton.Active();
                     break;
 
-                case HikariiiRulesetAction.TogglePluginPage:
-                    pluginButton.Active();
-                    break;
-
                 case HikariiiRulesetAction.TogglePause:
                     songProgressButton.Active();
                     break;
 
                 case HikariiiRulesetAction.TrackLoop:
                     loopToggleButton.Active();
-                    break;
-
-                case HikariiiRulesetAction.TogglePlayList:
-                    sidebarToggleButton.Active();
                     break;
 
                 case HikariiiRulesetAction.LockOverlays:

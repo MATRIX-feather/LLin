@@ -187,9 +187,6 @@ public class HikariiiCore : IHikariiiPluginProvider
         new(InputKey.Tab, HikariiiRulesetAction.ToggleOverlayLock),
         new(InputKey.L, HikariiiRulesetAction.TrackLoop),
 
-        new(InputKey.Comma, HikariiiRulesetAction.TogglePluginPage),
-        new(InputKey.Slash, HikariiiRulesetAction.TogglePlayList),
-
         new(InputKey.H, HikariiiRulesetAction.LockOverlays)
     ];
 
@@ -201,8 +198,8 @@ public class HikariiiCore : IHikariiiPluginProvider
 
     public SidebarPageMetadata[] CreateSidebarPages() =>
     [
-        new(PLAYER_SETTINGS_ID, FontAwesome.Solid.Cog, "播放器设置", null, () => new PlayerSettings(), null),
-        new(PLUGINS_PAGE_ID, FontAwesome.Solid.Boxes, "插件", null, () => new SidebarPluginsPage(), null),
+        new(PLAYER_SETTINGS_ID, FontAwesome.Solid.Cog, "播放器设置", null, () => new PlayerSettings(), InputKey.Slash),
+        new(PLUGINS_PAGE_ID, FontAwesome.Solid.Boxes, "插件", null, () => new SidebarPluginsPage(), InputKey.Comma),
         new(SONG_SELECT_ID, FontAwesome.Solid.MousePointer, "歌曲选择", null, () => new SongSelectPage(), null)
     ];
 }
