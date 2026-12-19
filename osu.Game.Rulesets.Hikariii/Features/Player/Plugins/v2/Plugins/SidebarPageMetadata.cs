@@ -7,8 +7,9 @@ using osu.Framework.Localisation;
 namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins;
 
 public record SidebarPageMetadata(
-    IconUsage icon,
-    LocalisableString name,
-    LocalisableString? description,
-    Func<Drawable> pageFunc,
-    InputKey? preferredShortcutKey);
+    string ID,
+    IconUsage Icon,
+    LocalisableString Name,
+    LocalisableString? Description,
+    Func<Drawable> PageFunc,
+    InputKey? PreferredShortcutKey);

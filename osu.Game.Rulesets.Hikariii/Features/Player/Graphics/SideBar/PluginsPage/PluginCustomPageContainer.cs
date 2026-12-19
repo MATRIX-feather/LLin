@@ -4,7 +4,6 @@ using osu.Framework.Allocation;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
 using osu.Framework.Graphics.Sprites;
-using osu.Framework.Localisation;
 using osu.Game.Online.Placeholders;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Config;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Extensions;
@@ -13,7 +12,7 @@ using osuTK;
 
 namespace osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar.PluginsPage;
 
-public partial class PluginCustomPageContainer(string pluginID, Func<Drawable> pluginPageProvider) : CompositeDrawable, ISidebarContent
+public partial class PluginCustomPageContainer(string pluginID, Func<Drawable> pluginPageProvider) : CompositeDrawable
 {
     [Resolved]
     private SessionPluginManager sessionPluginManager { get; set; } = null!;
@@ -71,9 +70,6 @@ public partial class PluginCustomPageContainer(string pluginID, Func<Drawable> p
 
         placeholder?.Show();
     }
-
-    public LocalisableString Title { get; set; }
-    public IconUsage Icon { get; set; }
 }
 
 public partial class NestedPageContainer(string pluginID, Func<Drawable> pluginPageProvider) : Container

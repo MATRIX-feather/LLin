@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using osu.Framework.Allocation;
 using osu.Framework.Graphics.Containers;
+using osu.Framework.Input.Bindings;
 using osu.Framework.Platform;
+using osu.Game.Rulesets.Hikariii.Features.Player.Input;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Config;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Extensions;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Loader;
@@ -53,6 +55,8 @@ public partial class HikariiiPluginHub : CompositeDrawable, IHikariiiPluginManag
         if (!registerConfig(provider))
             return false;
 
+        discoverKeyBindings(provider);
+
         providers[id] = provider;
 
         OnPluginRegister?.Invoke((id, provider));
@@ -97,7 +101,26 @@ public partial class HikariiiPluginHub : CompositeDrawable, IHikariiiPluginManag
         ];
     }
 
+    public KeyBinding[] GetManagedSidebarBindings(IHikariiiPluginProvider provider)
+    {
+        return pluginKeyBindings[provider];
+    }
+
     //endregion API
+
+    private readonly Dictionary<IHikariiiPluginProvider, KeyBinding[]> pluginKeyBindings = new();
+
+    private void discoverKeyBindings(IHikariiiPluginProvider provider)
+    {
+        KeyBinding[] sidebarBindings =
+        [
+            .. provider.CreateSidebarPages()
+                       .Where(p => p.PreferredShortcutKey != null)
+                       .Select(p => new KeyBinding((InputKey)p.PreferredShortcutKey!, new SidebarActionRecord(p.ID)))
+        ];
+
+        pluginKeyBindings[provider] = sidebarBindings;
+    }
 
     private readonly Dictionary<IHikariiiPluginProvider, IPluginConfigManager> configManagers = new();
 

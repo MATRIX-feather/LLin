@@ -1,7 +1,6 @@
 using System;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
-using osu.Framework.Graphics.Sprites;
 using osu.Framework.Localisation;
 using osu.Game.Graphics;
 using osu.Game.Graphics.Sprites;
@@ -9,15 +8,13 @@ using osuTK;
 
 namespace osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar.Settings.Sections
 {
-    public abstract partial class Section : CompositeDrawable, ISidebarContent
+    public abstract partial class Section : CompositeDrawable
     {
         public LocalisableString Title
         {
             get => title.Text;
             set => title.Text = value;
         }
-
-        public IconUsage Icon { get; set; }
 
         private readonly OsuSpriteText title = new OsuSpriteText
         {
