@@ -4,7 +4,7 @@ using osu.Framework.Input.Events;
 
 namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.BuiltIn.Core;
 
-public partial class DrawableHikariiiCore : DrawableHikariiiPlugin<HikariiiRulesetAction>
+public partial class DrawableHikariiiCore : DrawableHikariiiPlugin, IKeyBindingHandler<HikariiiRulesetAction>
 {
     public override KeyBindingContainer CreateKeyBindingContainer() => new HikariiiCoreKeybindContainer();
 
@@ -33,14 +33,14 @@ public partial class DrawableHikariiiCore : DrawableHikariiiPlugin<HikariiiRules
         }
     }
 */
-    public override bool OnPressed(KeyBindingPressEvent<HikariiiRulesetAction> e)
+    public bool OnPressed(KeyBindingPressEvent<HikariiiRulesetAction> e)
     {
         OnActionPressed?.Invoke((HikariiiRulesetAction)e.Action);
 
         return true;
     }
 
-    public override void OnReleased(KeyBindingReleaseEvent<HikariiiRulesetAction> e)
+    public void OnReleased(KeyBindingReleaseEvent<HikariiiRulesetAction> e)
     {
     }
 }
