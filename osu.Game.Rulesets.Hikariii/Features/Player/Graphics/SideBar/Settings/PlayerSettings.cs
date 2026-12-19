@@ -4,19 +4,16 @@ using osu.Framework.Allocation;
 using osu.Framework.Bindables;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
-using osu.Framework.Graphics.Sprites;
-using osu.Framework.Localisation;
 using osu.Game.Graphics.Containers;
 using osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar.Settings.Sections;
 using osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar.Tabs;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Config;
-using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins;
 using osuTK;
 
 namespace osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar.Settings
 {
-    public partial class PlayerSettings : OsuScrollContainer, ISidebarContent
+    public partial class PlayerSettings : OsuScrollContainer
     {
         private readonly FillFlowContainer<Section> fillFlow = new FillFlowContainer<Section>
         {
@@ -27,9 +24,6 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar.Settings
             Spacing = new Vector2(5),
             Direction = FillDirection.Vertical
         };
-
-        public LocalisableString Title => "播放器设置";
-        public IconUsage Icon { get; } = FontAwesome.Solid.Cog;
 
         [BackgroundDependencyLoader]
         private void load(IHikariiiPluginManager pluginManager)

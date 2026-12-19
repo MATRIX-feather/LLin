@@ -1,11 +1,11 @@
-#nullable disable
-
 using System.Linq;
 using osu.Framework.Allocation;
 using osu.Framework.Bindables;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
+using osu.Framework.Graphics.Sprites;
 using osu.Framework.Input.Events;
+using osu.Framework.Localisation;
 using osu.Game.Graphics.Containers;
 using osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin;
 using osuTK;
@@ -14,7 +14,9 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar.Tabs
 {
     internal partial class OptionButtonFlow : CompositeDrawable
     {
-        public FillFlowContainer<TabControlItem> Tabs;
+        public readonly FillFlowContainer<TabControlItem> Tabs;
+
+        public readonly Bindable<string?> Current = new();
 
         public float GetRightUnavaliableSpace() => anchorTarget?.Value == TabControlPosition.Right
             ? (Width + 5)
@@ -31,7 +33,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar.Tabs
         [Resolved]
         private CustomColourProvider colourProvider { get; set; }
 
-        private Bindable<TabControlPosition> anchorTarget;
+        private readonly Bindable<TabControlPosition> anchorTarget = new();
 
         public OptionButtonFlow()
         {
@@ -73,11 +75,39 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar.Tabs
         [BackgroundDependencyLoader]
         private void load()
         {
-            anchorTarget = new Bindable<TabControlPosition>();
-
             //anchorTarget.Value = TabControlPosition.Bottom;
 
             anchorTarget.BindValueChanged(onTabControlPosChanged, true);
+
+            Current.BindValueChanged(onCurrentChanged);
+        }
+
+        public void AddTab(string id, IconUsage icon, LocalisableString title)
+        {
+            Tabs.Add(new TabControlItem(id, icon, title)
+            {
+                Action = () => Current.Value = (Current.Value == id ? null : id)
+            });
+        }
+
+        public void RemoveTab(string id)
+        {
+            var tab = Tabs.FirstOrDefault(i => i.ID == id);
+            if (tab == null) return;
+
+            Tabs.Remove(tab, true);
+        }
+
+        private void onCurrentChanged(ValueChangedEvent<string?> e)
+        {
+            string? next = e.NewValue;
+            string? last = e.OldValue;
+
+            var nextTab = Tabs.FirstOrDefault(i => i.ID == next);
+            var lastTab = Tabs.FirstOrDefault(i => i.ID == last);
+
+            lastTab?.MakeInActive();
+            nextTab?.MakeActive();
         }
 
         private void onTabControlPosChanged(ValueChangedEvent<TabControlPosition> v)

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using osu.Framework.Allocation;
 using osu.Framework.Audio;
 using osu.Framework.Audio.Sample;
@@ -9,6 +8,8 @@ using osu.Framework.Extensions.Color4Extensions;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
 using osu.Framework.Graphics.Shapes;
+using osu.Framework.Graphics.Sprites;
+using osu.Framework.Localisation;
 using osu.Game.Overlays;
 using osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar.Tabs;
 using osu.Game.Rulesets.Hikariii.Features.Player.Interfaces;
@@ -25,17 +26,15 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar
         [Resolved(CanBeNull = true)]
         private IImplementLLin? llin { get; set; }
 
-        public readonly List<ISidebarContent> Components = new List<ISidebarContent>();
+        public readonly Dictionary<string, Drawable> Components = new();
 
         public OptionButtonFlow Header = null!;
 
         private const float duration = 400;
-        private TabControlItem? prevTab;
 
-        public Bindable<Drawable> CurrentDisplay = new Bindable<Drawable>();
+        public Bindable<string?> CurrentDisplay = new();
 
         private readonly Container<Drawable> contentContainer;
-        protected override Container<Drawable> Content => contentContainer;
 
         private Sample? sampleToggle;
         private Sample? samplePopIn;
@@ -88,6 +87,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar
                 bgBox.Colour = colourProvider.Background5.Opacity(0.8f);
             }, true);
 
+            Header.Current.BindTo(CurrentDisplay);
             CurrentDisplay.BindValueChanged(onCurrentDisplayChanged);
         }
 
@@ -98,21 +98,42 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar
             base.LoadComplete();
         }
 
-        private void onCurrentDisplayChanged(ValueChangedEvent<Drawable> v)
+        private void onCurrentDisplayChanged(ValueChangedEvent<string?> v)
         {
-            if (v.NewValue is not ISidebarContent sc) return;
+            string? lastDisplay = v.OldValue;
+            string? nextDisplay = v.NewValue;
 
-            prevTab?.MakeInActive();
-
-            foreach (TabControlItem t in Header.Tabs.Where(t => t.Value == sc))
+            if (lastDisplay != null)
             {
-                t.MakeActive();
-                prevTab = t;
-                break;
+                Drawable? lastDrawable = GetComponent(lastDisplay);
+
+                lastDrawable?.FadeOut(duration / 2, Easing.OutQuint)
+                            ?.OnComplete(_ => contentContainer.Remove(lastDrawable, false));
+            }
+
+            if (nextDisplay == null)
+            {
+                Hide();
+                return;
             }
 
             if (!startFromHiddenState)
                 sampleToggle?.Play();
+
+            var nextDrawable = GetComponent(nextDisplay);
+
+            if (nextDrawable == null)
+                throw new InvalidOperationException($"Unknown page '{nextDisplay}'");
+
+            if (nextDrawable.Parent == null)
+                contentContainer.Add(nextDrawable);
+            else if (nextDrawable.Parent != contentContainer)
+                throw new Exception($"Parent error: Going to present {nextDrawable}, but its existing parent is not the content container");
+
+            nextDrawable.ClearTransforms();
+            nextDrawable.FadeOut().Then().Delay(duration / 2).FadeIn(duration / 2);
+
+            Show();
         }
 
         private void onBottomSafeAreaChange(ValueChangedEvent<float> v)
@@ -130,87 +151,33 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar
             dropdown.ResizeHeightTo(v.NewValue, duration, Easing.OutQuint);
         }
 
-        public void ShowComponent(Drawable? d, bool allowHide = false)
+        public void ShowComponent(string? id) => CurrentDisplay.Value = id;
+        public void ShowComponentOrHide(string id) => CurrentDisplay.Value = (CurrentDisplay.Value == id ? null : id);
+
+        public void RegisterComponent(string id, IconUsage icon, LocalisableString title, Drawable drawable)
         {
-            if (d == null)
-            {
-                Hide();
-                return;
-            }
-
-            if (!(d is ISidebarContent c))
-                throw new InvalidOperationException($"{d}不是{typeof(ISidebarContent)}");
-
-            if (!Components.Contains(c))
-                throw new InvalidOperationException($"组成部分中不包含{c}");
-
-            startFromHiddenState = State.Value == Visibility.Hidden;
-
-            if (CurrentDisplay.Value == d)
-            {
-                //如果要显示的是当前正在显示的内容，则中断
-                if (State.Value == Visibility.Visible)
-                {
-                    if (allowHide) Hide();
-
-                    return;
-                }
-                else
-                    prevTab?.MakeActive();
-            }
-
-            Show();
-
-            var resizeDuration = startFromHiddenState ? 0 : duration;
-
-            var lastDisplay = CurrentDisplay.Value;
-            lastDisplay?.FadeOut(resizeDuration / 2, Easing.OutQuint)
-                       .OnComplete(_ => contentContainer.Remove(lastDisplay, false));
-
-            if (!contentContainer.Contains(d))
-                contentContainer.Add(d);
-
-            //如果某一个侧边栏元素在较短的时间内切换，那么FadeTo(0.01f)可以打断上面的OnComplete
-            d.FadeTo(0.01f).FadeTo(0).Then()
-             .Delay(resizeDuration / 2).FadeIn(resizeDuration / 2);
-
-            CurrentDisplay.Value = d;
+            Components[id] = drawable;
+            Header.AddTab(id, icon, title);
         }
 
-        private void addDrawableToList(Drawable d)
-        {
-            if (d is ISidebarContent s)
-            {
-                d.Alpha = 0;
-                Components.Add(s);
-                Header.Tabs.Add(new TabControlItem(s)
-                {
-                    Action = () => ShowComponent(d, true)
-                });
-            }
-        }
-
-        public override void Add(Drawable drawable) => addDrawableToList(drawable);
+        public Drawable? GetComponent(string id) => Components.GetValueOrDefault(id);
 
         public override void Clear(bool disposeChildren)
         {
+            Components.Clear();
             Header.Tabs.Clear(disposeChildren);
             contentContainer.Clear(disposeChildren);
         }
 
-        public override bool Remove(Drawable drawable, bool disposeImmediately)
+        public void UnregisterComponent(string id)
         {
-            if (drawable is not ISidebarContent sc)
-                return base.Remove(drawable, disposeImmediately);
+            Components.Remove(id);
 
-            foreach (TabControlItem t in Header.Tabs.Where(t => t.Value == sc))
-            {
-                Header.Tabs.Remove(t, true);
-                drawable.Expire();
-                return true;
-            }
+            if (CurrentDisplay.Value != id)
+                return;
 
-            return base.Remove(drawable, disposeImmediately);
+            contentContainer.Clear();
+            Header.RemoveTab(id);
         }
 
         protected override void PopOut()
@@ -228,8 +195,6 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar
                             .MoveToX(35, duration, Easing.OutQuint);
 
             dropdown.FadeOut(duration, Easing.OutQuint);
-
-            prevTab?.MakeInActive();
         }
 
         protected override void PopIn()

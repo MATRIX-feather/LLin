@@ -5,6 +5,8 @@ using osu.Framework.Graphics.Sprites;
 using osu.Framework.Input.Bindings;
 using osu.Framework.Platform;
 using osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SettingsItems;
+using osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar;
+using osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar.Settings;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Config;
 
 namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.BuiltIn.Core;
@@ -192,4 +194,15 @@ public class HikariiiCore : IHikariiiPluginProvider
     ];
 
     public KeyBinding[] GetPlayerKeyBindings() => keybindings;
+
+    public const string PLAYER_SETTINGS_ID = $"{ID}/player-settings";
+    public const string PLUGINS_PAGE_ID = $"{ID}/plugin-management";
+    public const string SONG_SELECT_ID = $"{ID}/song-select";
+
+    public SidebarPageMetadata[] CreateSidebarPages() =>
+    [
+        new(PLAYER_SETTINGS_ID, FontAwesome.Solid.Cog, "播放器设置", null, () => new PlayerSettings(), null),
+        new(PLUGINS_PAGE_ID, FontAwesome.Solid.Boxes, "插件", null, () => new SidebarPluginsPage(), null),
+        new(SONG_SELECT_ID, FontAwesome.Solid.MousePointer, "歌曲选择", null, () => new SongSelectPage(), null)
+    ];
 }

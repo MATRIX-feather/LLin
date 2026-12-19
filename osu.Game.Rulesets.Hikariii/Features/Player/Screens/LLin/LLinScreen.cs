@@ -35,7 +35,6 @@ using osu.Game.Overlays.Volume;
 using osu.Game.Rulesets.Hikariii.Features.Player.Graphics;
 using osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar;
 using osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar.PluginsPage;
-using osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar.Settings;
 using osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar.Tabs;
 using osu.Game.Rulesets.Hikariii.Features.Player.Input;
 using osu.Game.Rulesets.Hikariii.Features.Player.Interfaces;
@@ -50,7 +49,6 @@ using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.BuiltIn.Buil
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.BuiltIn.Core;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.BuiltIn.OsuAudio;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Config;
-using osu.Game.Rulesets.Hikariii.Features.Player.Screens.SongSelect;
 using osu.Game.Rulesets.Hikariii.Features.SystemIntegration.Media;
 using osu.Game.Rulesets.Hikariii.Localisation.LLin;
 using osu.Game.Rulesets.Mods;
@@ -727,11 +725,6 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
             inputManager = GetContainingInputManager();
 
             sidebar.Header = tabControl;
-            var settingsPage = new PlayerSettings();
-            var pluginsPage = new SidebarPluginsPage();
-
-            sidebar.AddRange([settingsPage, pluginsPage]);
-
             lLinMediaSource = new LLinMediaSource(this);
 
             functionControls.AddRange(
@@ -780,7 +773,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
                     Description = LLinBaseStrings.ViewPlugins,
                     Action = () =>
                     {
-                        sidebar.ShowComponent(pluginsPage, true);
+                        sidebar.ShowComponentOrHide(HikariiiCore.PLUGINS_PAGE_ID);
                         return true;
                     },
                     Type = FunctionType.Misc
@@ -841,7 +834,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
                     Icon = FontAwesome.Solid.List,
                     Action = () =>
                     {
-                        sidebar.ShowComponent(settingsPage, true);
+                        sidebar.ShowComponentOrHide(HikariiiCore.PLAYER_SETTINGS_ID);
                         return true;
                     },
                     Description = LLinBaseStrings.OpenSidebar,
@@ -909,28 +902,26 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
 
                     foreach (var sidebarPageMetadata in kvp.Value.CreateSidebarPages())
                     {
-                        PluginCustomPageContainer pageContainer;
-                        sidebar.Add(pageContainer = new PluginCustomPageContainer(kvp.Key, sidebarPageMetadata.pageFunc)
-                        {
-                            Title = sidebarPageMetadata.name,
-                            Icon = sidebarPageMetadata.icon
-                        });
+                        sidebar.RegisterComponent(sidebarPageMetadata.ID,
+                            sidebarPageMetadata.Icon,
+                            sidebarPageMetadata.Name,
+                            new PluginCustomPageContainer(kvp.Key, sidebarPageMetadata.PageFunc)
+                        );
 
-                        ButtonWrapper buttonWrapper;
-                        functionControls.Add(buttonWrapper = new ButtonWrapper
+                        functionControls.Add(new ButtonWrapper
                         {
                             Action = () =>
                             {
-                                sidebar.ShowComponent(pageContainer);
+                                sidebar.ShowComponentOrHide(sidebarPageMetadata.ID);
                                 return true;
                             },
-                            Icon = sidebarPageMetadata.icon,
-                            Title = sidebarPageMetadata.name,
-                            Description = sidebarPageMetadata.description ?? default,
+                            Icon = sidebarPageMetadata.Icon,
+                            Title = sidebarPageMetadata.Name,
+                            Description = sidebarPageMetadata.Description ?? default,
                             Type = FunctionType.Plugin
                         });
 
-                        if (sidebarPageMetadata.preferredShortcutKey == null) continue;
+                        if (sidebarPageMetadata.PreferredShortcutKey == null) continue;
 
                         //todo: FIXME implement this again
                         //customActions.Add(new HikariiiCustomAction((InputKey)sidebarPageMetadata.preferredShortcutKey, new HikariiiGeneratedAction(() => buttonWrapper.Active())));
@@ -966,14 +957,6 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
             inputIdle.BindValueChanged(v =>
             {
                 if (v.NewValue) tryMakeIdle(false);
-            });
-
-            //当插件卸载时调用onPluginUnload
-
-            //添加选歌入口
-            sidebar.Add(new SongSelectPage
-            {
-                Action = () => this.Push(new LLinSongSelect())
             });
 
             //更新当前音乐控制插件

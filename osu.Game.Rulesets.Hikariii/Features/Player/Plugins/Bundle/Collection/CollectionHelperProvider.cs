@@ -34,7 +34,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.Collection
             => new DrawableCollectionHelper();
 
         public SidebarPageMetadata[] CreateSidebarPages()
-            => [new(FontAwesome.Solid.Check, "Collections page", CollectionStrings.EntryTooltip, () => new CollectionPluginPage(), InputKey.C)];
+            => [new($"{ID}/main", FontAwesome.Solid.Check, "Collections page", CollectionStrings.EntryTooltip, () => new CollectionPluginPage(), InputKey.C)];
 
         public SettingsEntry[] GetSettingsEntries(IPluginConfigManager ipcm)
         {

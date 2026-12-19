@@ -6,6 +6,7 @@ using osu.Framework.Graphics;
 using osu.Framework.Graphics.Shapes;
 using osu.Framework.Graphics.Sprites;
 using osu.Framework.Input.Events;
+using osu.Framework.Localisation;
 using osu.Game.Graphics.Containers;
 using osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin;
 using osuTK;
@@ -16,10 +17,9 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar.Tabs
     internal partial class TabControlItem : OsuClickableContainer
     {
         private readonly Box activeBox;
-        private readonly SpriteIcon icon;
+        private readonly SpriteIcon iconDisplay;
         private bool isActive;
 
-        public ISidebarContent Value;
         private readonly Box flashBox;
 
         [Resolved]
@@ -29,10 +29,12 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar.Tabs
         private Color4 activeColor => colourProvider.AccentColor;
         private Color4 inActiveColor => colourProvider.Dark4.Opacity(0);
 
-        public TabControlItem(ISidebarContent content)
+        public string ID { get; private set; }
+
+        public TabControlItem(string id, IconUsage icon, LocalisableString title)
         {
-            Value = content;
-            TooltipText = Value.Title;
+            this.ID = id;
+            TooltipText = title;
 
             Size = new Vector2(45);
             Anchor = Anchor.Centre;
@@ -47,9 +49,9 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar.Tabs
                     Anchor = Anchor.BottomLeft,
                     Origin = Anchor.BottomLeft
                 },
-                icon = new SpriteIcon
+                iconDisplay = new SpriteIcon
                 {
-                    Icon = content.Icon,
+                    Icon = icon,
                     Anchor = Anchor.Centre,
                     Origin = Anchor.Centre,
                     Size = new Vector2(18),
@@ -69,7 +71,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar.Tabs
             colourProvider.HueColour.BindValueChanged(_ =>
             {
                 activeBox.Colour = isActive ? activeColor : inActiveColor;
-                icon.Colour = isActive ? iconActiveColor : Color4.White;
+                iconDisplay.Colour = isActive ? iconActiveColor : Color4.White;
             }, true);
 
             base.LoadComplete();
@@ -91,12 +93,12 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar.Tabs
         {
             isActive = true;
             activeBox.FadeColour(activeColor, 300, Easing.OutQuint);
-            icon.Colour = iconActiveColor;
-            icon.RotateTo(25, 150, Easing.OutQuint)
-                .Then()
-                .RotateTo(-15, 150, Easing.OutQuint)
-                .Then()
-                .RotateTo(0, 150, Easing.OutQuint);
+            iconDisplay.Colour = iconActiveColor;
+            iconDisplay.RotateTo(25, 150, Easing.OutQuint)
+                       .Then()
+                       .RotateTo(-15, 150, Easing.OutQuint)
+                       .Then()
+                       .RotateTo(0, 150, Easing.OutQuint);
 
             this.ScaleTo(1.25f, 150 * 3, Easing.OutQuint);
         }
@@ -105,7 +107,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar.Tabs
         {
             isActive = false;
             activeBox.FadeColour(inActiveColor, 300, Easing.OutQuint);
-            icon.Colour = Color4.White;
+            iconDisplay.Colour = Color4.White;
             this.ScaleTo(1, 150 * 3, Easing.OutQuint);
         }
     }

@@ -1,24 +1,21 @@
-#nullable disable
-
-using System;
+using osu.Framework.Allocation;
 using osu.Framework.Extensions.Color4Extensions;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
 using osu.Framework.Graphics.Sprites;
 using osu.Framework.Input.Events;
-using osu.Framework.Localisation;
+using osu.Framework.Screens;
 using osu.Game.Graphics;
 using osu.Game.Graphics.Sprites;
+using osu.Game.Rulesets.Hikariii.Features.Player.Interfaces;
+using osu.Game.Rulesets.Hikariii.Features.Player.Screens.SongSelect;
 using osuTK;
 using osuTK.Graphics;
 
 namespace osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar
 {
-    public partial class SongSelectPage : CompositeDrawable, ISidebarContent
+    public partial class SongSelectPage : CompositeDrawable
     {
-        public LocalisableString Title => "歌曲选择";
-        public IconUsage Icon => FontAwesome.Solid.MousePointer;
-
         public SongSelectPage()
         {
             RelativeSizeAxes = Axes.Both;
@@ -51,11 +48,15 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar
             };
         }
 
-        public Action Action;
+        [Resolved]
+        private IImplementLLin llin { get; set; } = null!;
 
         protected override bool OnClick(ClickEvent e)
         {
-            Action?.Invoke();
+            // Haven't decided whether IImplementLLin should expose interface to push other screens yet.
+            if (llin is Screen screen)
+                screen.Push(new LLinSongSelect());
+
             return base.OnClick(e);
         }
     }
