@@ -1005,10 +1005,14 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
             if (plugin.HasExitAnimation)
                 plugin.PlayExit();
 
-            if (plugin.Parent is Container container)
-                this.Delay(plugin.HasExitAnimation ? 3000 : 0).Schedule(() => container.Remove(plugin, true));
-            else if (plugin.Parent != null)
-                throw new InvalidOperationException($"PANIC! Parent of the drawable plugin {pair.id} -> {plugin} is not a container, this should not happen! is the plugin already disabled?");
+            Drawable targetDrawable = plugin;
+            if (plugin.Parent is KeyBindingContainer and Drawable kbc)
+                targetDrawable = kbc;
+
+            if (targetDrawable.Parent is Container container)
+                this.Delay(plugin.HasExitAnimation ? 3000 : 0).Schedule(() => container.Remove(targetDrawable, true));
+            else
+                throw new InvalidOperationException($"PANIC! Parent of the drawable plugin {pair.id} -> {plugin} is neither a Container nor a KeyBindingContainer, this should not happen! is the plugin already disabled?");
 
             if (this.currentFunctionBar != null && this.currentFunctionBar == plugin)
                 changeFunctionBarProvider(BuiltinControlBar.ID);
@@ -1051,6 +1055,8 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
                 {
                     if (keybindContainer is IPluginKeybindContainer pluginKeybindContainer)
                         pluginKeybindContainer.SetBindings(provider.GetPlayerKeyBindings());
+                    else
+                        Logging.Log($"WARN: The keybind container for plugin {id} does not implement the IPluginKeybindContainer interface, therefore we can't setup bindings for them!");
                 };
             }
             else

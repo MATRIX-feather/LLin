@@ -1,10 +1,14 @@
 using System;
+using System.Collections.Generic;
 using osu.Framework.Allocation;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Shapes;
+using osu.Framework.Input.Bindings;
+using osu.Framework.Input.Events;
 using osu.Framework.Platform;
 using osu.Game.Graphics.Sprites;
 using osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SettingsItems;
+using osu.Game.Rulesets.Hikariii.Features.Player.Input;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Config;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins;
@@ -36,10 +40,23 @@ namespace osu.Game.Rulesets.Hikariii.Tests.HikariiiPlayerv2.test
         }
 
         public SettingsEntry[] GetSettingsEntries(IPluginConfigManager config) => [];
+
+        public KeyBinding[] GetPlayerKeyBindings() =>
+        [
+            new(InputKey.A, TestAKeys.ActionA),
+            new(InputKey.S, TestAKeys.ActionB)
+        ];
     }
 
-    public partial class DrawableTestA : DrawableHikariiiPlugin
+    public enum TestAKeys
     {
+        ActionA,
+        ActionB
+    }
+
+    public partial class DrawableTestA : DrawableHikariiiPlugin<TestAKeys>
+    {
+        private OsuSpriteText text;
         public override ContentLayerType ContentLayer => ContentLayerType.Foreground;
 
         [BackgroundDependencyLoader]
@@ -60,7 +77,7 @@ namespace osu.Game.Rulesets.Hikariii.Tests.HikariiiPlayerv2.test
                     RelativeSizeAxes = Axes.Both,
                     Colour = Color4.Black
                 },
-                new OsuSpriteText
+                text = new OsuSpriteText
                 {
                     Text = "DrawableA!",
                     Anchor = Anchor.Centre,
@@ -86,5 +103,28 @@ namespace osu.Game.Rulesets.Hikariii.Tests.HikariiiPlayerv2.test
             this.FadeOut(300)
                 .ScaleTo(new Vector2(0.6f), 300, Easing.OutQuint);
         }
+
+        public override bool OnPressed(KeyBindingPressEvent<TestAKeys> e)
+        {
+            text.Text = $"Pressed: {e.Action}";
+            return true;
+        }
+
+        public override void OnReleased(KeyBindingReleaseEvent<TestAKeys> e)
+        {
+            text.Text = $"Released: {e.Action}";
+        }
+
+        public override KeyBindingContainer CreateKeyBindingContainer()
+            => new TestAKeybindContainer();
+    }
+
+    public partial class TestAKeybindContainer : KeyBindingContainer<TestAKeys>
+    {
+        public override IEnumerable<IKeyBinding> DefaultKeyBindings { get; } =
+        [
+            new KeyBinding(InputKey.A, TestAKeys.ActionA),
+            new KeyBinding(InputKey.S, TestAKeys.ActionB),
+        ];
     }
 }
