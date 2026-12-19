@@ -163,7 +163,14 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
             dialog.Push(new AudioControlRequestDialog(name, message,
                 () =>
                 {
-                    changeAudioControlProvider(name);
+                    audioControlName.Value = name;
+                    var existing = SessionPluginManager.GetPlugin(name);
+
+                    if (existing == null)
+                        SessionPluginManager.EnablePlugin(name);
+                    else
+                        changeAudioControlProvider(existing);
+
                     onAllow?.Invoke();
                 },
                 onDeny));
@@ -172,38 +179,25 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
         public void ReleaseAudioControlFrom(string name)
         {
             if (audioControlName.Value.Equals(name))
-                changeAudioControlProvider(OsuAudio.ID);
+                SessionPluginManager.DisablePlugin(name);
         }
 
-        private void changeAudioControlProvider(string? next)
+        private void changeAudioControlProvider(DrawableHikariiiPlugin plugin)
         {
-            var provider = globalPluginManager.GetPluginProvider(next ?? "") ?? globalPluginManager.GetPluginProviderOrThrow(OsuAudio.ID);
-            next = provider.GetID();
-            if (provider.CreateDrawablePlugin() is not IProvideAudioControlPlugin)
-                throw new InvalidOperationException($"The given plugin {next} does not offer audio control feature.");
-
-            string last = audioControlName.Value;
+            if (plugin is not IProvideAudioControlPlugin nextAsController)
+                throw new Exception("Given plugin does not implement IProvideAudioControlPlugin");
 
             //todo: maybe remove this because we now remove the drawable plugin entirely from the player
             //设置当前控制插件IsCurrent为false
             var lastAudioController = audioControlPlugin;
-            if (lastAudioController != null)
-                lastAudioController.IsCurrent = false;
-
-            SessionPluginManager.DisablePlugin(last);
-
-            var plugin = SessionPluginManager.EnablePlugin(next);
-            var nextAsController = plugin as IProvideAudioControlPlugin ?? throw new Exception("Why could this happen?");
+            lastAudioController?.IsCurrent = false;
 
             //如果没找到(为null)，则解锁Beatmap.Disabled
             Beatmap.Disabled = !nextAsController.AllowOsuControls;
 
             //切换并设置当前控制插件IsCurrent为true
             audioControlPlugin = nextAsController;
-            nextAsController!.IsCurrent = true;
-
-            audioControlName.Value = next;
-            //Logging.Log($"更改控制插件到{audioControlProvider}");
+            nextAsController.IsCurrent = true;
         }
 
         private readonly LLinModRateAdjust modRateAdjust = new();
@@ -236,12 +230,12 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
 
         private IFunctionBarProvider? currentFunctionBar { get; set; }
 
-        private void changeFunctionBarProvider(string? next)
+        private void changeFunctionBarProvider(DrawableHikariiiPlugin nextPlugin)
         {
-            var provider = globalPluginManager.GetPluginProvider(next ?? "") ?? globalPluginManager.GetPluginProviderOrThrow(BuiltinControlBar.ID);
-            next = provider.GetID();
-            if (provider.CreateDrawablePlugin() is not IFunctionBarProvider)
-                throw new InvalidOperationException($"The given plugin {next} does not offer function provider feature.");
+            if (nextPlugin is not IFunctionBarProvider newProvider)
+                throw new Exception("The given plugin doesn't implement IFunctionBarProvider");
+
+            functionBarName.Value = SessionPluginManager.LookupID(nextPlugin) ?? throw new Exception("Untracked plugin being set as the function bar.");
 
             var prevPlugin = this.currentFunctionBar;
             this.currentFunctionBar = null;
@@ -255,23 +249,14 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
                     sessionPluginManager.DisablePlugin(trackingID);
             }
 
-            SessionPluginManager.DisablePlugin(next);
-            var plugin = SessionPluginManager.EnablePlugin(next);
-            var newProvider = plugin as IFunctionBarProvider ?? throw new Exception("Why could this happen?");
-
             //更新控制按钮
             Schedule(() => newProvider.SetFunctionControls(functionControls));
 
             //更新currentFunctionBarProvider
             currentFunctionBar = newProvider;
 
-            functionBarName.Value = next;
-
             if (controlDisplayTemp.Value > 0f)
                 newProvider.ShowFunctionControl();
-
-            SessionPluginManager.EnablePlugin(next);
-            //Logging.Log($"更改底栏到{newProvider}");
         }
 
         #endregion
@@ -650,8 +635,8 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
         private readonly BindableBool adjustFreq = new();
         private readonly BindableBool nightcoreBeat = new();
         private readonly BindableBool autoVsync = new();
-        private Bindable<string> audioControlName = null!;
-        private Bindable<string> functionBarName = null!;
+        private readonly Bindable<string> audioControlName = new();
+        private readonly Bindable<string> functionBarName = new();
 
         private FrameSync previousFrameSync;
         private ExecutionMode previousExecutionMode;
@@ -877,8 +862,8 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
             config.BindWith(HikariiiCoreSetting.AdjustTrackPitch, adjustFreq);
             config.BindWith(HikariiiCoreSetting.NightcoreBeat, nightcoreBeat);
             config.BindWith(HikariiiCoreSetting.EcoMode, autoVsync);
-            audioControlName = config.GetBindable<string>(HikariiiCoreSetting.AudioPluginName);
-            functionBarName = config.GetBindable<string>(HikariiiCoreSetting.FunctionBarName);
+            config.BindWith(HikariiiCoreSetting.AudioPluginName, audioControlName);
+            config.BindWith(HikariiiCoreSetting.FunctionBarName, functionBarName);
 
             try
             {
@@ -962,13 +947,21 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
             //更新当前音乐控制插件
             audioControlName.BindValueChanged(v =>
             {
-                Schedule(() => changeAudioControlProvider(v.NewValue));
+                Schedule(() =>
+                {
+                    var existing = SessionPluginManager.GetPlugin(v.NewValue);
+
+                    if (existing != null)
+                        changeAudioControlProvider(existing);
+                    else
+                        SessionPluginManager.EnablePlugin(v.NewValue);
+                });
             }, true);
 
             //更新当前功能条
             functionBarName.BindValueChanged(v =>
             {
-                Schedule(() => changeFunctionBarProvider(v.NewValue));
+                Schedule(() => SessionPluginManager.EnablePlugin(v.NewValue));
             }, true);
 
             blackBackground.BindValueChanged(_ => applyBackgroundBrightness());
@@ -995,11 +988,19 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
             else if (targetDrawable.Parent != null)
                 throw new InvalidOperationException($"PANIC! Parent of the drawable plugin {pair.id} -> {plugin} is neither a Container nor a KeyBindingContainer: '{targetDrawable.Parent}', this should not happen!");
 
-            if (this.currentFunctionBar != null && this.currentFunctionBar == plugin)
-                changeFunctionBarProvider(BuiltinControlBar.ID);
+            if (this.currentFunctionBar == plugin)
+            {
+                Logging.Log("We just lost our function bar! Will enable BuiltinControlBar later.");
+                functionBarName.Value = BuiltinControlBar.ID;
+                SessionPluginManager.EnablePlugin(BuiltinControlBar.ID);
+            }
 
-            if (this.audioControlPlugin != null && this.audioControlPlugin == plugin)
-                changeAudioControlProvider(OsuAudio.ID);
+            if (this.audioControlPlugin == plugin)
+            {
+                Logging.Log($"We just lost our audio controller! Will enable OsuAudio later.");
+                audioControlName.Value = OsuAudio.ID;
+                SessionPluginManager.EnablePlugin(OsuAudio.ID);
+            }
         }
 
         // Load an enabled plugin then add it to the player
@@ -1047,6 +1048,11 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
 
             return this.LoadComponentAsync(loadTarget, pl =>
             {
+                if (pair.plugin is IFunctionBarProvider) // function bars are not compatible with each other, in this case, we change the function bar and discard the last one (see inside changeFunctionBarProvider)
+                    this.changeFunctionBarProvider(pair.plugin);
+                else if (pair.plugin is IProvideAudioControlPlugin && audioControlName.Value == id) // audio controls are otherwise compatible, so we won't worry about having multiple controllers, since we only interact with one of them
+                    this.changeAudioControlProvider(pair.plugin);
+
                 //决定要把插件放在何处
                 switch (targetPlugin.ContentLayer)
                 {

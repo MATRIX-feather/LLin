@@ -7,19 +7,15 @@ using osu.Framework.Platform;
 using osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SettingsItems;
 using osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar;
 using osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar.Settings;
+using osu.Game.Rulesets.Hikariii.Features.Player.Interfaces.Plugins;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Config;
+using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Extensions;
 
 namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.BuiltIn.Core;
 
 public class HikariiiCore : IHikariiiPluginProvider
 {
     public const string ID = "hikariii-core";
-
-    public HikariiiCore()
-    {
-        UpdateAvailableAudioControllers += array => cachedAudioControllers = array;
-        UpdateAvailableFunctionControls += array => cachedFunctionControls = array;
-    }
 
     public string GetID() => ID;
 
@@ -45,19 +41,29 @@ public class HikariiiCore : IHikariiiPluginProvider
     private readonly Bindable<IHikariiiPluginProvider> selectedAudioController = new();
     private readonly Bindable<IHikariiiPluginProvider> selectedFunctionControls = new();
 
-    private IHikariiiPluginProvider[]? cachedFunctionControls;
-    private IHikariiiPluginProvider[]? cachedAudioControllers;
+    private Bindable<string>? holdedRefAudioName;
+    private Bindable<string>? holdedRefFuncName;
 
-    public Action<IHikariiiPluginProvider[]> UpdateAvailableFunctionControls { get; private set; }
-    public Action<IHikariiiPluginProvider[]> UpdateAvailableAudioControllers { get; private set; }
+    private ListSettingsEntry<IHikariiiPluginProvider>? funcBarEntry;
+    private ListSettingsEntry<IHikariiiPluginProvider>? audioControllerEntry;
+
+    public IHikariiiPluginManager? GlobalPluginManager { get; set; }
+
+    public void UpdatePluginList()
+    {
+        funcBarEntry?.Values = GlobalPluginManager?.GetAllPluginProviders()
+                                                  .Values
+                                                  .Where(p => p.CreateDrawablePlugin() is IFunctionBarProvider);
+
+        audioControllerEntry?.Values = GlobalPluginManager?.GetAllPluginProviders()
+                                                          .Values
+                                                          .Where(p => p.CreateDrawablePlugin() is IProvideAudioControlPlugin);
+    }
 
     private SettingsEntry[] createSettingsEntriesIfNotSet(HikariiiCoreConfigManager config)
     {
         if (settingsEntries != null)
             return settingsEntries;
-
-        ListSettingsEntry<IHikariiiPluginProvider> funcBarEntry;
-        ListSettingsEntry<IHikariiiPluginProvider> audioControllerEntry;
 
         SettingsEntry[] entries =
         [
@@ -139,34 +145,39 @@ public class HikariiiCore : IHikariiiPluginProvider
             }
         ];
 
+        holdedRefAudioName = config.GetBindable<string>(HikariiiCoreSetting.AudioPluginName);
+        holdedRefAudioName.BindValueChanged(v =>
+        {
+            IHikariiiPluginProvider? provider = GlobalPluginManager?.GetPluginProviderOrThrow(v.NewValue);
+
+            if (provider != null)
+                selectedAudioController.Value = provider;
+        }, true);
+
+        holdedRefFuncName = config.GetBindable<string>(HikariiiCoreSetting.FunctionBarName);
+        holdedRefFuncName.BindValueChanged(v =>
+        {
+            IHikariiiPluginProvider? provider = GlobalPluginManager?.GetPluginProviderOrThrow(v.NewValue);
+
+            if (provider != null)
+                selectedFunctionControls.Value = provider;
+        }, true);
+
+        config.GetBindable<string>(HikariiiCoreSetting.FunctionBarName).BindValueChanged(v =>
+        {
+            IHikariiiPluginProvider? provider = GlobalPluginManager?.GetPluginProviderOrThrow(v.NewValue);
+
+            if (provider != null)
+                selectedFunctionControls.Value = provider;
+        });
+
         selectedAudioController.BindValueChanged(v =>
             config.SetValue(HikariiiCoreSetting.AudioPluginName, v.NewValue.GetID()));
 
         selectedFunctionControls.BindValueChanged(v =>
             config.SetValue(HikariiiCoreSetting.FunctionBarName, v.NewValue.GetID()));
 
-        UpdateAvailableFunctionControls = array =>
-        {
-            var selected = array.FirstOrDefault(p => p.GetID() == config.Get<string>(HikariiiCoreSetting.FunctionBarName));
-            if (selected != null) selectedFunctionControls.Value = selected;
-
-            funcBarEntry.Values = array;
-        };
-
-        UpdateAvailableAudioControllers = array =>
-        {
-            var selected = array.FirstOrDefault(p => p.GetID() == config.Get<string>(HikariiiCoreSetting.AudioPluginName));
-            if (selected != null) selectedAudioController.Value = selected;
-            Logging.Log("Selected " + selected);
-
-            audioControllerEntry.Values = array;
-        };
-
-        UpdateAvailableFunctionControls(cachedFunctionControls!);
-        UpdateAvailableAudioControllers(cachedAudioControllers!);
-
-        cachedAudioControllers = null;
-        cachedFunctionControls = null;
+        UpdatePluginList();
 
         settingsEntries = entries;
         return entries;

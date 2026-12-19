@@ -3,11 +3,11 @@ using osu.Framework.Allocation;
 using osu.Framework.Bindables;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
-using osu.Framework.Logging;
 using osu.Game.Beatmaps;
 using osu.Game.Collections;
 using osu.Game.Graphics.Containers;
 using osu.Game.Rulesets.Hikariii.Features.Player.Interfaces;
+using osu.Game.Rulesets.Hikariii.Localisation.LLin.Plugins;
 using osuTK;
 
 namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.Collection.Sidebar
@@ -184,8 +184,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.Collection.S
             {
                 requestedOnce = true;
 
-                Logging.Log(level: LogLevel.Important, message: "FIXME: collection audio control request");
-                //mvisScreen?.RequestAudioControl((CollectionHelper)Plugin, CollectionStrings.AudioControlRequest, null, null);
+                mvisScreen?.RequestAudioControl(CollectionHelperProvider.ID, CollectionStrings.AudioControlRequest, null, null);
             }
         }
 
