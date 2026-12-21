@@ -1,4 +1,5 @@
 using osu.Framework.Platform;
+using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.FancyControls;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Config;
 
 namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.BuiltIn.Core
@@ -14,8 +15,8 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.BuiltIn.
             SetDefault(HikariiiCoreSetting.EnableFancyIntroOutro, true);
             SetDefault(HikariiiCoreSetting.SettingsMaxWidth, 0.6f, 0.2f, 1f);
 
-            SetDefault(HikariiiCoreSetting.FunctionBarName, "fallback-func-bar");
-            SetDefault(HikariiiCoreSetting.AudioPluginName, "osu-audio");
+            SetDefault(HikariiiCoreSetting.FunctionBarName, FancyControls.ID);
+            SetDefault(HikariiiCoreSetting.AudioPluginName, OsuAudio.OsuAudio.ID);
 
             SetDefault(HikariiiCoreSetting.PlaybackSpeed, 1d, 0.1d, 2.0d);
             SetDefault(HikariiiCoreSetting.AdjustTrackPitch, true);
@@ -23,7 +24,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.BuiltIn.
 
             SetDefault(HikariiiCoreSetting.HollowTriangles, false);
 
-            SetDefault(HikariiiCoreSetting.EnabledPlugins, $"{HikariiiCore.ID}");
+            SetDefault(HikariiiCoreSetting.EnabledPlugins, $"{HikariiiCore.ID},{FancyControls.ID},{OsuAudio.OsuAudio.ID}");
         }
     }
 
