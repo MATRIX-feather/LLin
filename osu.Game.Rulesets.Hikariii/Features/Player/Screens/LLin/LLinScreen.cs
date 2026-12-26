@@ -267,6 +267,9 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
 
         public void OnBeatmapChanged(Action<WorkingBeatmap> action, object sender, bool runOnce = false)
         {
+            // todo: FIXME We now remove plugin directly from the player when they got disabled, but their hook remains here,
+            // We need to make sure that their hooks can be removed along with them
+            Logging.Log(level: LogLevel.Important, message: "FIXME LLinScreen#OnBeatmapChanged function need a look");
             bool alreadyRegistered = onBeatmapChangedAction?.GetInvocationList().Contains(action) ?? false;
 
             switch (alreadyRegistered)
