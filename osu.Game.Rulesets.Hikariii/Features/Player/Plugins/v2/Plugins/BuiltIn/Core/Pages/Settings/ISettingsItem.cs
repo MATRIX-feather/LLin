@@ -3,7 +3,7 @@ using osu.Framework.Graphics.Cursor;
 using osu.Framework.Graphics.Sprites;
 using osu.Framework.Localisation;
 
-namespace osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar.Settings
+namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.BuiltIn.Core.Pages.Settings
 {
     public interface ISettingsItem<T> : IHasTooltip
     {

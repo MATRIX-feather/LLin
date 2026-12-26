@@ -5,11 +5,12 @@ using osu.Framework.Graphics.Sprites;
 using osu.Framework.Input.Bindings;
 using osu.Framework.Platform;
 using osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SettingsItems;
-using osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar;
-using osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar.Settings;
 using osu.Game.Rulesets.Hikariii.Features.Player.Interfaces.Plugins;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Config;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Extensions;
+using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.BuiltIn.Core.Pages;
+using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.BuiltIn.Core.Pages.PluginManagement;
+using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.BuiltIn.Core.Pages.Settings;
 
 namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.BuiltIn.Core;
 
@@ -210,7 +211,7 @@ public class HikariiiCore : IHikariiiPluginProvider
     public SidebarPageMetadata[] CreateSidebarPages() =>
     [
         new(PLAYER_SETTINGS_ID, FontAwesome.Solid.Cog, "播放器设置", null, () => new PlayerSettings(), InputKey.Slash),
-        new(PLUGINS_PAGE_ID, FontAwesome.Solid.Boxes, "插件", null, () => new SidebarPluginsPage(), InputKey.Comma),
+        new(PLUGINS_PAGE_ID, FontAwesome.Solid.Boxes, "插件", null, () => new PluginsSection(), InputKey.Comma),
         new(SONG_SELECT_ID, FontAwesome.Solid.MousePointer, "歌曲选择", null, () => new SongSelectPage(), null)
     ];
 }

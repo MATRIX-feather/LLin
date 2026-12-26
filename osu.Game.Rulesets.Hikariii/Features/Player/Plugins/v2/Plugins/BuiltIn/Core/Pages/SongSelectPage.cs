@@ -12,7 +12,7 @@ using osu.Game.Rulesets.Hikariii.Features.Player.Screens.SongSelect;
 using osuTK;
 using osuTK.Graphics;
 
-namespace osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar
+namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.BuiltIn.Core.Pages
 {
     public partial class SongSelectPage : CompositeDrawable
     {

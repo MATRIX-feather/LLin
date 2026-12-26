@@ -23,7 +23,6 @@
     <ProjectReference Include="..\M.Resources\M.Resources.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <Folder Include="Features\Player\Graphics\SideBar\Settings\Items\v2\" />
     <Folder Include="Textures\" />
   </ItemGroup>
 </Project>

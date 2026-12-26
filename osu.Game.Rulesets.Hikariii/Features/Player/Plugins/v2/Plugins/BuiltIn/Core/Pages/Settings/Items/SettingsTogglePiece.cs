@@ -7,7 +7,7 @@ using osu.Framework.Graphics.Sprites;
 using osu.Framework.Localisation;
 using osuTK.Graphics;
 
-namespace osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar.Settings.Items
+namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.BuiltIn.Core.Pages.Settings.Items
 {
     public partial class SettingsTogglePiece : SettingsPieceBasePanel, ISettingsItem<bool>
     {

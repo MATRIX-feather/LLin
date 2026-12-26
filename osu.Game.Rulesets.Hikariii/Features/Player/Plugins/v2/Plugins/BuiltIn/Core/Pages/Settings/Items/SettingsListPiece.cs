@@ -10,7 +10,7 @@ using osu.Framework.Localisation;
 using osu.Game.Graphics;
 using osu.Game.Graphics.Sprites;
 
-namespace osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar.Settings.Items
+namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.BuiltIn.Core.Pages.Settings.Items
 {
     public partial class SettingsListPiece<T> : SettingsPieceBasePanel, ISettingsItem<T>
     {

@@ -3,7 +3,7 @@ using System.Linq;
 using osu.Framework.Extensions;
 using osu.Framework.Localisation;
 
-namespace osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar.Settings.Items
+namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.BuiltIn.Core.Pages.Settings.Items
 {
     public partial class SettingsEnumPiece<T> : SettingsListPiece<T>
         where T : struct, Enum

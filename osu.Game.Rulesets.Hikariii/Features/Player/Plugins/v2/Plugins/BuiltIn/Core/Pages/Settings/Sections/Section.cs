@@ -6,7 +6,7 @@ using osu.Game.Graphics;
 using osu.Game.Graphics.Sprites;
 using osuTK;
 
-namespace osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar.Settings.Sections
+namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.BuiltIn.Core.Pages.Settings.Sections
 {
     public abstract partial class Section : CompositeDrawable
     {

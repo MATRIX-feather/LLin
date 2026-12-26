@@ -11,8 +11,8 @@ using osu.Game.Graphics;
 using osu.Game.Graphics.Sprites;
 using osu.Game.Graphics.UserInterfaceV2;
 using osu.Game.Overlays.Settings;
-using osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar.Settings.Items;
-using osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar.Settings.Items.v2;
+using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.BuiltIn.Core.Pages.Settings.Items;
+using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.BuiltIn.Core.Pages.Settings.Items.v2;
 
 namespace osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SettingsItems
 {

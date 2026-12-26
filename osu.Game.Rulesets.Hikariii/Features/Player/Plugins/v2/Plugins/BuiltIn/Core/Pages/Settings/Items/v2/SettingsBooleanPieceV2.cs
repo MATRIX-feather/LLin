@@ -9,7 +9,7 @@ using osu.Framework.Localisation;
 using osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin;
 using osuTK;
 
-namespace osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar.Settings.Items.v2;
+namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.BuiltIn.Core.Pages.Settings.Items.v2;
 
 public partial class SettingsBooleanPieceV2 : Container
 {

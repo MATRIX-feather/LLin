@@ -10,7 +10,7 @@ using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Extensions;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins;
 using osuTK;
 
-namespace osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar.PluginsPage;
+namespace osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar;
 
 public partial class PluginCustomPageContainer(string pluginID, Func<Drawable> pluginPageProvider) : CompositeDrawable
 {

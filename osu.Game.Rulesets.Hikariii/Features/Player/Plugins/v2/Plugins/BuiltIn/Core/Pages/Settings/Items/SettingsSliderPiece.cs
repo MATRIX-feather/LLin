@@ -9,7 +9,7 @@ using osu.Framework.Graphics.Sprites;
 using osu.Framework.Input.Events;
 using osu.Framework.Localisation;
 
-namespace osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar.Settings.Items
+namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.BuiltIn.Core.Pages.Settings.Items
 {
     public partial class SettingsSliderPiece<T> : SettingsPieceBasePanel, ISettingsItem<T>
         where T : struct, INumber<T>, IMinMaxValue<T>, IConvertible

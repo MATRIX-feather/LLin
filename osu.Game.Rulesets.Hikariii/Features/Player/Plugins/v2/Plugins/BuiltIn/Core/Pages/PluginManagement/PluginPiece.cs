@@ -1,3 +1,4 @@
+using System;
 using osu.Framework.Allocation;
 using osu.Framework.Bindables;
 using osu.Framework.Extensions.Color4Extensions;
@@ -16,14 +17,13 @@ using osu.Game.Graphics.Sprites;
 using osu.Game.Graphics.UserInterface;
 using osu.Game.Graphics.UserInterfaceV2;
 using osu.Game.Overlays;
-using osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar.Settings.Items;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Extensions;
-using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins;
+using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.BuiltIn.Core.Pages.Settings.Items;
 using osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin;
 using osuTK;
 using osuTK.Graphics;
 
-namespace osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar.PluginsPage
+namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.BuiltIn.Core.Pages.PluginManagement
 {
     public partial class PluginPiece : CompositeDrawable, IHasCustomTooltip
     {
@@ -38,6 +38,8 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar.PluginsPag
         {
             Id = id;
         }
+
+        public Action? OnClicked;
 
         [Resolved]
         private IDialogOverlay dialog { get; set; }
@@ -55,7 +57,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar.PluginsPag
         [BackgroundDependencyLoader]
         private void load(SessionPluginManager sessionPluginManager, IHikariiiPluginManager globalPluginManager)
         {
-            Width = 610;
+            RelativeSizeAxes = Axes.X;
             AutoSizeAxes = Axes.Y;
             AutoSizeDuration = 200;
             AutoSizeEasing = Easing.OutQuint;
@@ -265,6 +267,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar.PluginsPag
         protected override bool OnClick(ClickEvent e)
         {
             BorderThickness = 3f;
+            OnClicked?.Invoke();
 
             if (HasFocus)
             {

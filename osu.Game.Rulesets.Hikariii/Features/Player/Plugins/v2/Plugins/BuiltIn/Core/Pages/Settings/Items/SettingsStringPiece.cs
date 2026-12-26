@@ -14,7 +14,7 @@ using osu.Game.Overlays.Settings;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Config;
 using osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin;
 
-namespace osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar.Settings.Items
+namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.BuiltIn.Core.Pages.Settings.Items
 {
     public partial class SettingsStringPiece : SettingsPieceBasePanel, ISettingsItem<string>
     {
