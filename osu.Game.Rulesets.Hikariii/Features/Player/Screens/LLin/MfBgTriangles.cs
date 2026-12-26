@@ -114,12 +114,19 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
             [Resolved]
             private IBindable<WorkingBeatmap> b { get; set; } = null!;
 
+            private static readonly float[] empty_amp = new float[256];
+
             protected override void Update()
             {
                 if (!AllowBeatSync) return;
 
-                float[] amplitudes = b.Value?.Track.CurrentAmplitudes.FrequencyAmplitudes.ToArray() ?? new float[256];
-                bool isKiai = b.Value?.Beatmap.ControlPointInfo.EffectPointAt(b.Value?.Track?.CurrentTime ?? 0).KiaiMode ?? false;
+                float[] amplitudes = (b.Value?.TrackLoaded ?? false)
+                    ? b.Value?.Track.CurrentAmplitudes.FrequencyAmplitudes.ToArray() ?? empty_amp
+                    : empty_amp;
+
+                bool isKiai = (b.Value?.BeatmapLoaded ?? false)
+                              && (b.Value?.Beatmap.ControlPointInfo.EffectPointAt(b.Value?.Track?.CurrentTime ?? 0).KiaiMode ?? false);
+
                 float totalSum = 0.1f + amplitudes.Sum();
 
                 if (isKiai) totalSum *= 1.5f;

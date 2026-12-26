@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Threading;
+using System.Threading.Tasks;
 using osu.Framework.Allocation;
 using osu.Framework.Bindables;
 using osu.Framework.Graphics;
@@ -92,7 +93,10 @@ public partial class DrawableBackgroundReplayPlugin : DrawableHikariiiPlugin
         var newValue = e.NewValue;
         if (newValue == null) return;
 
-        loadReplayAsync(pickScore(newValue));
+        cancelLoad();
+        removeCurrentReplayFromStage();
+
+        Task.Run(async () => await doLoadReplay(pickScore(newValue), replayLoadingCancellationTokenSource!.Token), replayLoadingCancellationTokenSource!.Token);
     }
 
     /// <summary>
@@ -136,6 +140,7 @@ public partial class DrawableBackgroundReplayPlugin : DrawableHikariiiPlugin
 
     public override void PlayExit()
     {
+        cancelLoad();
         contentContainer.FadeOut(300);
 
         base.PlayExit();
@@ -143,14 +148,8 @@ public partial class DrawableBackgroundReplayPlugin : DrawableHikariiiPlugin
 
     private CancellationTokenSource? replayLoadingCancellationTokenSource;
 
-    /// <summary>
-    ///
-    /// </summary>
-    /// <param name="viewingScore">The score to view, leave null for autoplay for the current beatmap</param>
-    private void loadReplayAsync(Score? viewingScore)
+    private void cancelLoad()
     {
-        removeCurrentReplayFromStage();
-
         if (replayLoadingCancellationTokenSource != null)
         {
             Player.HideBusy(this, "replay");
@@ -158,55 +157,70 @@ public partial class DrawableBackgroundReplayPlugin : DrawableHikariiiPlugin
         }
 
         replayLoadingCancellationTokenSource = new CancellationTokenSource();
+    }
 
+    /// <summary>
+    ///
+    /// </summary>
+    /// <param name="viewingScore">The score to view, leave null for autoplay for the current beatmap</param>
+    private async Task doLoadReplay(Score? viewingScore, CancellationToken cancellationToken)
+    {
         var currentBeatmap = Player.Beatmap.Value;
 
         if ((autoplayPreference.Value is AutoplayPreference.AsAlternative && viewingScore == null)
             || autoplayPreference.Value is AutoplayPreference.Always)
         {
-            viewingScore = tryAutoMod(currentBeatmap);
+            viewingScore = await tryAutoMod(currentBeatmap);
         }
 
-        if (viewingScore == null) return;
+        if (viewingScore == null || cancellationToken.IsCancellationRequested) return;
 
-        Player.ShowBusy(this, "replay", "Loading replay...");
-        LoadComponentAsync(new ReplayContainer(viewingScore)
+        Player.ShowBusy(this, "replay", $"Loading replay for: {currentBeatmap.Metadata.Title}");
+
+        var replayContainer = new ReplayContainer(viewingScore)
         {
             RelativeSizeAxes = Axes.Both
-        }, loaded =>
+        };
+
+        LoadComponent(replayContainer);
+
+        Schedule(() =>
         {
+            if (cancellationToken.IsCancellationRequested) return;
+
             Player.HideBusy(this, "replay");
 
-            this.displayingReplay = loaded;
-            contentContainer.Add(loaded);
-            loaded.Show();
-        }, replayLoadingCancellationTokenSource.Token);
+            this.displayingReplay = replayContainer;
+            contentContainer.Add(replayContainer);
+            replayContainer.Show();
+        });
     }
 
-    private Score? tryAutoMod(WorkingBeatmap workingBeatmap)
+    private Task<Score?> tryAutoMod(WorkingBeatmap workingBeatmap)
     {
         if (!workingBeatmap.BeatmapInfo.Ruleset.Available)
-            return null;
+            return Task.FromResult<Score?>(null);
 
-        Player.ShowBusy(this, "automod", "Generating auto replay...");
         var ruleset = workingBeatmap.BeatmapInfo.Ruleset.CreateInstance();
         var autoPlay = ruleset.GetAutoplayMod();
 
+        Player.ShowBusy(this, $"automod-{workingBeatmap.BeatmapInfo.Hash}", $"Creating autoplay for: {workingBeatmap.Metadata.Title}");
         var playableBeatmap = workingBeatmap.GetPlayableBeatmap(ruleset.RulesetInfo);
 
         // Using `autoPlay?.CreateScoreFromReplayData(workingBeatmap.Beatmap, []);` would produce a replay with invalid BeatmapInfo, why?
         var replay = autoPlay?.CreateReplayData(playableBeatmap, []);
-        Player.HideBusy(this, "automod");
+        Player.HideBusy(this, $"automod-{workingBeatmap.BeatmapInfo.Hash}");
 
-        if (replay == null) return null;
+        if (replay == null)
+            return Task.FromResult<Score?>(null);
 
-        return new Score
+        return Task.FromResult<Score?>(new Score
         {
             Replay = replay.Replay,
             ScoreInfo = new ScoreInfo(playableBeatmap.BeatmapInfo, ruleset.RulesetInfo)
             {
                 Date = DateTimeOffset.Now
             }
-        };
+        });
     }
 }
