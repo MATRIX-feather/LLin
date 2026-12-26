@@ -414,7 +414,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
 
         #region 插件加载、卸载
 
-        private readonly List<DrawableHikariiiPlugin> trackingBusyList = new();
+        private readonly List<string> trackingBusyList = new();
 
         public void HideBusy(DrawableHikariiiPlugin pl, string componentID)
         {
@@ -431,7 +431,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
             if (!ThreadSafety.IsUpdateThread)
                 throw new Exception($"Not on update thread: We are on {Thread.CurrentThread.Name}");
 
-            trackingBusyList.Remove(pl);
+            trackingBusyList.Remove(componentID);
 
             string? sessionPluginID = sessionPluginManager.LookupID(pl);
             if (sessionPluginID == null)
@@ -440,6 +440,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
             string busyID = $"{sessionPluginID}/{componentID}";
 
             busyIndicator.RemoveBusy(busyID);
+
             if (trackingBusyList.Count == 0)
                 busyIndicator.Hide();
         }
@@ -467,7 +468,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
             if (busyIndicator.ContainsBusy(busyID))
                 return;
 
-            trackingBusyList.Add(pl);
+            trackingBusyList.Add(componentID);
 
             var provider = globalPluginManager.GetPluginProviderOrThrow(sessionPluginID);
             busyIndicator.PutBusy(busyID, provider.GetPluginDescription().Name, description);
