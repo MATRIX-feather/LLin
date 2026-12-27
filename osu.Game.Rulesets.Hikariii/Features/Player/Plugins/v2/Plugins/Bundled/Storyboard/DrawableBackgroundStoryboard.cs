@@ -1,13 +1,16 @@
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using osu.Framework.Allocation;
 using osu.Framework.Bindables;
+using osu.Framework.Development;
 using osu.Framework.Graphics;
 using osu.Framework.Timing;
 using osu.Game.Beatmaps;
 using osu.Game.Localisation;
 using osu.Game.Overlays;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.Storyboard.Storyboard;
+using osu.Game.Rulesets.Hikariii.Localisation.LLin;
 using osu.Game.Rulesets.Hikariii.Localisation.LLin.Plugins;
 using osu.Game.Screens.Play;
 using osuTK;
@@ -21,11 +24,6 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
     {
         public const float STORYBOARD_FADEIN_DURATION = 750;
         public const float STORYBOARD_FADEOUT_DURATION = STORYBOARD_FADEIN_DURATION / 2;
-
-        ///<summary>
-        ///用于内部确定故事版是否已加载
-        ///</summary>
-        private readonly BindableBool sbLoaded = new BindableBool();
 
         public readonly BindableBool NeedToHideTriangles = new BindableBool();
         public readonly BindableBool StoryboardReplacesBackground = new BindableBool();
@@ -68,26 +66,27 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
                     Player.RequestBlackBackground(this);
             };
 
-            reloadStoryboardAsync(Player.Beatmap.Value).Wait(); // We want to wait for storyboard to load, this looks good.
+            loadStoryboardAsync(Player.Beatmap.Value, cancelStoryboardLoad().Token).Wait(); // We want to wait for storyboard to load, this looks good.
 
-            Player.OnBeatmapChanged(b => _ = reloadStoryboardAsync(b), this);
-            Player.OnSeek += Seek;
+            Player.OnBeatmapChanged(reloadStoryboard, this);
 
             AddInternal(epilepsyWarning);
-        }
 
-        protected override void LoadComplete()
-        {
-            epilepsyWarning.ScaleTo(1);
+            NeedToHideTriangles.BindValueChanged(v =>
+            {
+                if (v.NewValue)
+                    Player.RequestCleanBackground(this);
+                else
+                    Player.RequestNonCleanBackground(this);
+            });
 
-            if (Player.Beatmap.Value.Beatmap.EpilepsyWarning)
-                epilepsyWarning.Show();
-            else
-                epilepsyWarning.Hide();
-
-            sbLoaded.Value = false;
-            NeedToHideTriangles.Value = false;
-            StoryboardReplacesBackground.Value = false;
+            StoryboardReplacesBackground.BindValueChanged(v =>
+            {
+                if (v.NewValue)
+                    Player.RequestBlackBackground(this);
+                else
+                    Player.RequestNonBlackBackground(this);
+            });
         }
 
         protected BackgroundStoryboardContainer CreateStoryboard(WorkingBeatmap workingBeatmap)
@@ -117,7 +116,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
             epilepsyWarning.Hide();
 
             exitCurrentStoryboard();
-            cancelStoryboardLoad(false);
+            cancelStoryboardLoad();
 
             this.FadeTo(0.01f, 300, Easing.OutQuint);
 
@@ -140,34 +139,64 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
             currentStoryboard.FadeTo(0.01f, STORYBOARD_FADEOUT_DURATION, Easing.OutQuint).Then().Expire();
         }
 
-        private void cancelStoryboardLoad(bool expireIfLoaded)
+        private CancellationTokenSource cancelStoryboardLoad()
         {
             storyboardCancellationTokenSource?.Cancel();
-            storyboardCancellationTokenSource = null;
-            Player.HideBusy(this, "storyboard");
+            return storyboardCancellationTokenSource = new CancellationTokenSource();
         }
 
         private CancellationTokenSource? storyboardCancellationTokenSource;
+
+        private void reloadStoryboard(WorkingBeatmap workingBeatmap)
+        {
+            if (!ThreadSafety.IsUpdateThread)
+                throw new Exception("Calling reloadStoryboard while not on Update thread.");
+
+            NeedToHideTriangles.Value = false;
+            StoryboardReplacesBackground.Value = false;
+
+            epilepsyWarning.FadeOut(300);
+
+            exitCurrentStoryboard();
+            var token = cancelStoryboardLoad().Token;
+            Task.Run(() => loadStoryboardAsync(workingBeatmap, token), token);
+        }
 
         /// <summary>
         /// If on Update Thread, load next storyboard asynchronously.
         /// Otherwise, load synchronously.
         /// </summary>
-        /// <param name="newBeatmap"></param>
-        private async Task reloadStoryboardAsync(WorkingBeatmap newBeatmap)
+        /// <param name="targetBeatmap"></param>
+        /// <param name="cancellationToken">The cancellation token that can be used to cancel the task halfway</param>
+        private Task loadStoryboardAsync(WorkingBeatmap targetBeatmap, CancellationToken cancellationToken)
         {
-            exitCurrentStoryboard();
-            cancelStoryboardLoad(true);
+            string componentWaitBeatmap = $"wait-beatmap-{targetBeatmap.BeatmapInfo.Hash}";
+            Player.ShowBusy(this, componentWaitBeatmap, LLinGenericStrings.WaitingForBeatmapToLoad(targetBeatmap));
+            var variableToWaitForBeatmapLoad = targetBeatmap.Beatmap;
+            Player.HideBusy(this, componentWaitBeatmap);
 
-            Player.ShowBusy(this, "storyboard", StoryboardSupportStrings.LoadingStoryboard(newBeatmap.Metadata.GetDisplayTitleRomanisable()));
+            if (cancellationToken.IsCancellationRequested)
+                return Task.FromCanceled(cancellationToken);
 
-            storyboardCancellationTokenSource = new CancellationTokenSource();
+            string componentWaitStoryboard = $"storyboard-load-{targetBeatmap.BeatmapInfo.Hash}";
+            Player.ShowBusy(this, componentWaitStoryboard, StoryboardSupportStrings.LoadingStoryboard(targetBeatmap));
+            var nextStoryboard = CreateStoryboard(targetBeatmap);
+            LoadComponent(nextStoryboard);
 
-            await LoadComponentAsync(CreateStoryboard(newBeatmap),
-                d => onStoryboardLoaded(d, newBeatmap), storyboardCancellationTokenSource.Token).ContinueWith(task =>
+            Schedule(() =>
             {
-                Schedule(() => Player.HideBusy(this, "storyboard"));
+                Player.HideBusy(this, componentWaitStoryboard);
+
+                if (cancellationToken.IsCancellationRequested)
+                {
+                    nextStoryboard.Dispose();
+                    return;
+                }
+
+                onStoryboardLoaded(nextStoryboard, targetBeatmap);
             });
+
+            return Task.CompletedTask;
         }
 
         private void onStoryboardLoaded(BackgroundStoryboardContainer storyboard, WorkingBeatmap parentBeatmap)
@@ -177,24 +206,12 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
 
             storyboard.FadeIn(300, Easing.OutQuint);
 
-            Seek(music.CurrentTrack.CurrentTime);
-
-            sbLoaded.Value = true;
             NeedToHideTriangles.Value = parentBeatmap.Storyboard.HasDrawable;
             StoryboardReplacesBackground.Value = parentBeatmap.Storyboard.ReplacesBackground;
 
-            if (NeedToHideTriangles.Value) Player.RequestCleanBackground(this);
-            else Player.RequestNonCleanBackground(this);
-
-            if (StoryboardReplacesBackground.Value) Player.RequestBlackBackground(this);
-            else Player.RequestNonBlackBackground(this);
-
+            epilepsyWarning.FinishTransforms();
             if (parentBeatmap.Beatmap.EpilepsyWarning)
-                epilepsyWarning.ScaleTo(1.001f, 5000).OnComplete(_ => epilepsyWarning.Hide());
-        }
-
-        public void Seek(double position)
-        {
+                epilepsyWarning.FadeIn(300).Then().Delay(5000).FadeOut(300);
         }
     }
 }
