@@ -119,8 +119,9 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.CloudMusic
             AddInternal(LyricProcessor);
             AddInternal(UserDefinitionHelper);
 
-            if (LLin != null)
-                LLin.Exiting += onMvisExiting;
+            //todo: FIXME port to new API (PlayerVisibilityChanged)
+            //if (LLin != null)
+            //    LLin.Exiting += onMvisExiting;
 
             Offset.BindValueChanged(v =>
             {
@@ -233,7 +234,8 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.CloudMusic
 
             this.MoveToX(0, 300, Easing.OutQuint).FadeIn(300, Easing.OutQuint);
 
-            LLin?.OnBeatmapChanged(onBeatmapChanged, this, true);
+            //todo: FIXME port to new API
+            //LLin?.OnBeatmapChanged(onBeatmapChanged, this, true);
 
             return result;
         }

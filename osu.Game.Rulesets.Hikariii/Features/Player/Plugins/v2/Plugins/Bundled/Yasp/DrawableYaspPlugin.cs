@@ -18,7 +18,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
 
         private readonly Bindable<PanelType> panelType = new Bindable<PanelType>();
 
-        private WorkingBeatmap? currentWorkingBeatmap;
+        private readonly IBindable<WorkingBeatmap> currentBeatmap = new Bindable<WorkingBeatmap>();
 
         private Drawable createContent()
         {
@@ -68,12 +68,13 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
 
                 this.LoadComponentAsync(createContent(), onContentLoaded, cancellationTokenSource.Token);
             }, true);
+
+            currentBeatmap.BindTo(Player.CurrentBeatmap);
         }
 
         protected override void LoadComplete()
         {
-            currentWorkingBeatmap ??= Player.Beatmap.Value;
-            Player.OnBeatmapChanged(onBeatmapChanged, this, true);
+            currentBeatmap.BindValueChanged(v => onBeatmapChanged(v.NewValue), true);
             currentContent?.Show();
             refreshPanel();
 
@@ -83,18 +84,12 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
         private void refreshPanel()
         {
             if (currentContent is IPanel panel)
-                panel.Refresh(currentWorkingBeatmap!);
+                panel.Refresh(currentBeatmap.Value);
             else if (currentContent != null)
                 Logging.LogError(new InvalidCastException("CurrentContent不是IPanel?"));
         }
 
-        private void onBeatmapChanged(WorkingBeatmap working)
-        {
-            if (currentWorkingBeatmap == working) return;
-
-            currentWorkingBeatmap = working;
-            refreshPanel();
-        }
+        private void onBeatmapChanged(WorkingBeatmap working) => refreshPanel();
 
         public override void PlayExit()
         {

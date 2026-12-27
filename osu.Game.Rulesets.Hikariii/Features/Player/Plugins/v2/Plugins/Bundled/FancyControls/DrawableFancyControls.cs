@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using osu.Framework.Allocation;
+using osu.Framework.Bindables;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
 using osu.Game.Rulesets.Hikariii.Features.Player.Interfaces.Plugins;
@@ -86,17 +87,25 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
             ];
         }
 
+        private readonly IBindable<bool> playerIdle = new Bindable<bool>();
+
         [BackgroundDependencyLoader]
         private void load()
         {
-            LLin.OnIdle += Hide;
-            LLin.OnActive += Show;
+            playerIdle.BindTo(Player.IdleState);
+            playerIdle.BindValueChanged(v => idleStateChanged(v.NewValue));
 
             progressBar.OnSeek = target =>
             {
                 if (!LLin.SeekTo(target))
                     progressBar.FlashColour(Color4.Red, 1000, Easing.OutQuint);
             };
+        }
+
+        private void idleStateChanged(bool isIdle)
+        {
+            if (isIdle) Hide();
+            else Show();
         }
 
         protected override void Update()

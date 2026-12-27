@@ -41,6 +41,8 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.Collection
         private readonly BindableBool enableRandom = new();
         private readonly Bindable<SortMethod> sortMethod = new Bindable<SortMethod>(SortMethod.MostDifficultFirst);
 
+        private readonly IBindable<PlayerVisibility> playerVisibility = new Bindable<PlayerVisibility>();
+
         [BackgroundDependencyLoader]
         private void load(CollectionHelperConfigManager config)
         {
@@ -58,11 +60,8 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.Collection
                 if (!IsCurrent) trackChangedAfterDisable = true;
             });
 
-            if (LLin != null)
-            {
-                LLin.Resuming += UpdateBeatmaps;
-                LLin.Exiting += onMvisExiting;
-            }
+            playerVisibility.BindTo(Player.Visibility);
+            playerVisibility.BindValueChanged(v => playerVisibilityChanged(v.NewValue));
 
             realmSubscription = realm.RegisterForNotifications(r => r.All<BeatmapCollection>().OrderBy(c => c.Name), onCollectionUpdate);
 
@@ -71,6 +70,14 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.Collection
                 IBeatmapChooser chooser = v.NewValue ? new RandomChooser(beatmaps) : new SequenceChooser(beatmaps);
                 selectChooser(chooser);
             }, true);
+        }
+
+        private void playerVisibilityChanged(PlayerVisibility newState)
+        {
+            if (newState == PlayerVisibility.Visible)
+                UpdateBeatmaps();
+            else if (newState == PlayerVisibility.Exiting)
+                onMvisExiting();
         }
 
         private void onCollectionUpdate(IRealmCollection<BeatmapCollection> collections, ChangeSet? changes)
@@ -96,7 +103,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.Collection
         public bool Play(BeatmapSetInfo beatmapSetInfo)
         {
             var beatmap = beatmapChooser?.PickFrom(beatmapSetInfo);
-            if (beatmap == null || beatmap == LLin?.Beatmap.Value) return false;
+            if (beatmap == null || beatmap == Player.CurrentBeatmap) return false;
 
             return changeBeatmap(beatmap);
         }
@@ -275,13 +282,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.Collection
 
         protected override void Dispose(bool isDisposing)
         {
-            //collectionManager.Collections.CollectionChanged -= triggerRefresh;
-
-            if (LLin != null)
-                LLin.Resuming -= UpdateBeatmaps;
-
             base.Dispose(isDisposing);
-
             realmSubscription?.Dispose();
         }
     }

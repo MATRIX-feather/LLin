@@ -21,8 +21,8 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Types
         [BackgroundDependencyLoader]
         private void load()
         {
-            if (LLin != null)
-                LLin.Exiting += () => playerExiting = true;
+            /*if (LLin != null)
+                LLin.Exiting += () => playerExiting = true;*/
         }
 
         protected override void LoadComplete()

@@ -1,7 +1,9 @@
 using System;
 using osu.Framework.Allocation;
+using osu.Framework.Bindables;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Audio;
+using osu.Game.Beatmaps;
 using osu.Game.Rulesets.Hikariii.Features.Player.Interfaces;
 using osu.Game.Rulesets.Hikariii.Features.Player.Interfaces.Plugins;
 
@@ -25,10 +27,13 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
             AutoSizeAxes = Axes.X;
         }
 
+        private readonly IBindable<WorkingBeatmap> beatmap = new Bindable<WorkingBeatmap>();
+
         [BackgroundDependencyLoader]
         private void load()
         {
-            mvis.OnBeatmapChanged(b => lastSecond = -1, this, true);
+            beatmap.BindTo(mvis.CurrentBeatmap);
+            beatmap.BindValueChanged(v => onBeatmapChanged(v.NewValue), true);
 
             if (this.outerContent != null)
             {
@@ -36,6 +41,8 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
                 this.outerContent.AutoSizeAxes = Axes.X;
             }
         }
+
+        private void onBeatmapChanged(WorkingBeatmap? obj) => lastSecond = -1;
 
         private int lastSecond;
 

@@ -96,8 +96,9 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.CloudMusic.S
 
         protected override void LoadComplete()
         {
-            mvisScreen.OnBeatmapChanged(refreshBeatmap, this);
-            refreshBeatmap(mvisScreen.Beatmap.Value);
+            //todo: FIXME port to new API
+            //mvisScreen.OnBeatmapChanged(refreshBeatmap, this);
+            refreshBeatmap(mvisScreen.CurrentBeatmap.Value);
 
             screenStack.Push(new LyricViewScreen());
             base.LoadComplete();

@@ -65,12 +65,31 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
     [Cached(typeof(IImplementLLin))]
     public partial class LLinScreen : ScreenWithBeatmapBackground, IImplementLLin, IKeyBindingHandler<GlobalAction>
     {
-        public Action<bool>? OnTrackRunningToggle { get; set; }
-        public Action? Exiting { get; set; }
-        public Action? Suspending { get; set; }
-        public Action? Resuming { get; set; }
-        public Action? OnIdle { get; set; }
-        public Action? OnActive { get; set; }
+        #region
+
+        private readonly Bindable<bool> playPauseState = new();
+        public IBindable<bool> PlayPauseState => playPauseState;
+
+        private readonly Bindable<PlayerVisibility> playerVisibility = new();
+        public IBindable<PlayerVisibility> Visibility => playerVisibility;
+
+        private bool IsIdle
+        {
+            get;
+            set
+            {
+                field = value;
+                idleStateExternal.Value = value;
+            }
+        }
+
+        private readonly Bindable<bool> idleStateExternal = new();
+        public IBindable<bool> IdleState => idleStateExternal;
+
+        private readonly Bindable<WorkingBeatmap> currentBeatmap = new();
+        public IBindable<WorkingBeatmap> CurrentBeatmap => currentBeatmap;
+
+        #endregion
 
         #region 全局依赖
 
@@ -113,16 +132,9 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
 
         private IProvideAudioControlPlugin? audioControlPlugin { get; set; }
 
-        public Action<double>? OnSeek { get; set; }
-
         public bool SeekTo(double position)
         {
-            bool success = audioControlPlugin?.Seek(position) ?? false;
-
-            if (success)
-                OnSeek?.Invoke(position);
-
-            return success;
+            return audioControlPlugin?.Seek(position) ?? false;
         }
 
         public void Play()
@@ -262,30 +274,6 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
 
         #region 谱面
 
-        private Action<WorkingBeatmap>? onBeatmapChangedAction;
-
-        public void OnBeatmapChanged(Action<WorkingBeatmap> action, object sender, bool runOnce = false)
-        {
-            // todo: FIXME We now remove plugin directly from the player when they got disabled, but their hook remains here,
-            // We need to make sure that their hooks can be removed along with them
-            Logging.Log(level: LogLevel.Important, message: "FIXME LLinScreen#OnBeatmapChanged function need a look");
-            bool alreadyRegistered = onBeatmapChangedAction?.GetInvocationList().Contains(action) ?? false;
-
-            switch (alreadyRegistered)
-            {
-                case true when runOnce:
-                    action.Invoke(Beatmap.Value);
-                    return;
-
-                case true:
-                    throw new InvalidOperationException($"{sender}已经注册过一个相同的{action}了。");
-            }
-
-            onBeatmapChangedAction += action;
-
-            if (runOnce) action.Invoke(Beatmap.Value);
-        }
-
         /// <summary>
         /// 旧方法，可能需要重做
         /// 谱面更新事件
@@ -298,8 +286,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
             updateTrackAdjustments();
             updateBackground(beatmap);
 
-            //Acivity.Value = new InPlayerUserActivity(beatmap.BeatmapInfo, Ruleset.Value);
-            onBeatmapChangedAction?.Invoke(beatmap);
+            currentBeatmap.Value = v.NewValue;
         }
 
         #endregion
@@ -471,7 +458,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
             var provider = globalPluginManager.GetPluginProviderOrThrow(sessionPluginID);
             busyIndicator.PutBusy(busyID, provider.GetPluginDescription().Name, description);
 
-            if (busyIndicator.State.Value != Visibility.Visible)
+            if (busyIndicator.State.Value != Framework.Graphics.Containers.Visibility.Visible)
                 busyIndicator.Show();
         }
 
@@ -571,7 +558,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
         public override bool AllowUserExit => false;
 
         public override bool CursorVisible => !IsIdle
-                                              || sidebar.State.Value == Visibility.Visible
+                                              || sidebar.State.Value == Framework.Graphics.Containers.Visibility.Visible
                                               || tabControl.IsVisible.Value //TabControl可见
                                               || IsHovered == false; //隐藏界面或侧边栏可见，显示光标
 
@@ -590,8 +577,6 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
         };
 
         public PlayerInfo GetInfo() => info;
-
-        public bool IsIdle { get; private set; }
 
         //region Bottom Safe Area
 
@@ -652,6 +637,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
 
         public LLinScreen()
         {
+            playerVisibility.Value = Plugins.PlayerVisibility.Loading;
             SessionMagicCode = RNG.Next(int.MinValue / 3, int.MaxValue / 3);
 
             InternalChildren =
@@ -738,7 +724,6 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
                             return false;
 
                         audioControlPlugin.TogglePause();
-                        OnTrackRunningToggle?.Invoke(CurrentTrack.IsRunning);
 
                         return true;
                     },
@@ -876,6 +861,8 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
             {
                 Logging.LogError(e, "无法绑定Framework设置");
             }
+
+            currentBeatmap.Value = Beatmap.Value;
 
             //加载插件
             foreach (var kvp in globalPluginManager.GetAllPluginProviders())
@@ -1148,9 +1135,6 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
 
         private DrawableTrack? prevTrack;
 
-        //todo: Replace this with a better implementation
-        private bool trackRunning;
-
         protected override void Update()
         {
             songProgressButton.Bindable.Value = CurrentTrack.IsRunning;
@@ -1163,11 +1147,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
             if (currentTrack != prevTrack)
                 updateAudioClock(currentTrack);
 
-            if (trackRunning != currentTrack.IsRunning)
-            {
-                trackRunning = currentTrack.IsRunning;
-                OnTrackRunningToggle?.Invoke(!trackRunning);
-            }
+            playPauseState.Value = currentTrack.IsRunning;
         }
 
         private void updateAudioClock(DrawableTrack? currentTrack)
@@ -1201,7 +1181,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
 
             //触发一次onBeatmapChanged和onTrackRunningToggle
             Beatmap.BindValueChanged(onBeatmapChanged, true);
-            OnTrackRunningToggle?.Invoke(CurrentTrack.IsRunning);
+            playerVisibility.Value = Plugins.PlayerVisibility.Visible;
 
             showFunctionControlTemporary();
             tryMakeActive(true);
@@ -1231,7 +1211,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
 
             this.FadeOut(500, Easing.OutQuint);
 
-            Exiting?.Invoke();
+            playerVisibility.Value = Plugins.PlayerVisibility.Exiting;
 
             if (autoVsync.Value)
             {
@@ -1260,7 +1240,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
                 .ScaleTo(1.2f, 300 * 0.6f, Easing.OutQuint);
 
             Beatmap.UnbindEvents();
-            Suspending?.Invoke();
+            playerVisibility.Value = Plugins.PlayerVisibility.Suspended;
 
             base.OnSuspending(e);
         }
@@ -1290,7 +1270,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
 
             //背景层的动画
             backgroundLayer.FadeOut().Then().Delay(300 * 0.6f).FadeIn(150);
-            Resuming?.Invoke();
+            playerVisibility.Value = Plugins.PlayerVisibility.Visible;
         }
 
         #region 激活、闲置界面
@@ -1312,7 +1292,6 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
 
             IsIdle = true;
             applyBackgroundBrightness(true, idleBgDim.Value);
-            OnIdle?.Invoke();
         }
 
         private void tryMakeActive(bool forceActive)
@@ -1327,8 +1306,6 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
             showFunctionControlTemporary();
             currentFunctionBar?.Show();
             applyBackgroundBrightness();
-
-            OnActive?.Invoke();
         }
 
         #endregion
@@ -1343,7 +1320,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
 
         private bool doBack()
         {
-            if (sidebar.IsPresent && sidebar.State.Value == Visibility.Visible)
+            if (sidebar.IsPresent && sidebar.State.Value == Framework.Graphics.Containers.Visibility.Visible)
             {
                 sidebar.Hide();
                 return true;

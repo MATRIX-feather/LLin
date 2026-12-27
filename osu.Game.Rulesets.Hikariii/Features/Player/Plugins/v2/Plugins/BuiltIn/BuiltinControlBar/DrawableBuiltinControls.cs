@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using osu.Framework.Allocation;
+using osu.Framework.Bindables;
 using osu.Framework.Extensions.Color4Extensions;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
@@ -72,17 +73,27 @@ public partial class DrawableBuiltinControls : DrawableHikariiiPlugin, IFunction
 
     public override void Show()
     {
-        LLin?.AddBottomSafeArea(this, this.Height);
+        Player?.AddBottomSafeArea(this, this.Height);
         base.Show();
     }
+
+    private readonly IBindable<bool> playerIdle = new Bindable<bool>();
+    private readonly IBindable<PlayerVisibility> playerVisibility = new Bindable<PlayerVisibility>();
 
     [BackgroundDependencyLoader]
     private void load()
     {
-        if (LLin == null) return;
+        playerIdle.BindTo(Player.IdleState);
+        playerVisibility.BindTo(Player.Visibility);
 
-        LLin.OnIdle += onIdle;
-        LLin.OnActive += resumeFromIdle;
+        playerIdle.BindValueChanged(v => idleStateChanged(v.NewValue));
+        playerVisibility.BindValueChanged(v => playerStateChanged(v.NewValue));
+    }
+
+    private void playerStateChanged(PlayerVisibility newState)
+    {
+        if (newState == PlayerVisibility.Visible)
+            resumeFromIdle();
     }
 
     private void resumeFromIdle()
@@ -90,20 +101,10 @@ public partial class DrawableBuiltinControls : DrawableHikariiiPlugin, IFunction
         hideIndicator.FadeOut(300, Easing.OutQuint);
     }
 
-    private void onIdle()
+    private void idleStateChanged(bool isIdle)
     {
-        hideIndicator.FadeIn(300, Easing.OutQuint);
-    }
-
-    protected override void Dispose(bool isDisposing)
-    {
-        if (LLin != null)
-        {
-            LLin.OnIdle -= onIdle;
-            LLin.OnActive -= resumeFromIdle;
-        }
-
-        base.Dispose(isDisposing);
+        if (isIdle)
+            hideIndicator.FadeIn(300, Easing.OutQuint);
     }
 
     public bool AddFunctionControl(IFunctionProvider provider)

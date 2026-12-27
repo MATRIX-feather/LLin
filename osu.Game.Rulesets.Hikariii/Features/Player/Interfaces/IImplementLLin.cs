@@ -19,51 +19,24 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Interfaces
     /// <remarks>实现与插件相关的接口时最好验证传入的插件是否合法（如：插件是否在MvisPluginmanager.GetAllPlugins(false)给出的列表中）</remarks>
     public interface IImplementLLin
     {
+        #region
+
+        public IBindable<bool> PlayPauseState { get; }
+
+        public IBindable<PlayerVisibility> Visibility { get; }
+
+        public IBindable<bool> IdleState { get; }
+
+        public IBindable<WorkingBeatmap> CurrentBeatmap { get; }
+
+        #endregion
+
         #region 音频、音频控制
 
         /// <summary>
         /// 当前播放的曲目
         /// </summary>
         public DrawableTrack CurrentTrack { get; }
-
-        /// <summary>
-        /// 切换暂停时调用。<br/><br/>
-        /// 传递: 当前音乐是否暂停<br/>
-        /// true: 暂停<br/>
-        /// false: 播放<br/>
-        /// </summary>
-        public Action<bool>? OnTrackRunningToggle { get; set; }
-
-        /// <summary>
-        /// 播放器屏幕退出时调用
-        /// </summary>
-        public Action? Exiting { get; set; }
-
-        /// <summary>
-        /// 播放器屏幕进入后台时调用
-        /// </summary>
-        public Action? Suspending { get; set; }
-
-        /// <summary>
-        /// 播放器屏幕进入前台时调用
-        /// </summary>
-        public Action? Resuming { get; set; }
-
-        /// <summary>
-        /// 进入空闲状态(长时间没有输入)时调用
-        /// </summary>
-        public Action? OnIdle { get; set; }
-
-        /// <summary>
-        /// 从空闲状态退出时调用
-        /// </summary>
-        public Action? OnActive { get; set; }
-
-        /// <summary>
-        /// 拖动歌曲进度条时调用<br/><br/>
-        /// 传递: 拖动的目标时间
-        /// </summary>
-        public Action<double>? OnSeek { get; set; }
 
         /// <summary>
         /// 调整歌曲进度
@@ -84,16 +57,6 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Interfaces
 
         #region 其他API
 
-        //public Container RequestContainer();
-
-        /// <summary>
-        /// 订阅谱面变更事件
-        /// </summary>
-        /// <param name="action">要调用的Action</param>
-        /// <param name="sender">订阅方</param>
-        /// <param name="runOnce">是否立即执行一次</param>
-        public void OnBeatmapChanged(Action<WorkingBeatmap> action, object sender, bool runOnce = false);
-
         /// <summary>
         /// 获取当前播放器信息
         /// </summary>
@@ -104,10 +67,10 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Interfaces
 
         public int SessionMagicCode { get; }
 
-        /// <summary>
-        /// 播放器是否处于界面隐藏状态
-        /// </summary>
-        public bool IsIdle { get; }
+        // /// <summary>
+        // /// 播放器是否处于界面隐藏状态
+        // /// </summary>
+        // public bool IsIdle { get; }
 
         #region 音频插件控制
 
@@ -138,11 +101,6 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Interfaces
         public void AddBottomSafeArea(DrawableHikariiiPlugin plugin, float amount);
 
         public void RemoveBottomSafeArea(DrawableHikariiiPlugin plugin);
-
-        /// <summary>
-        /// 当前谱面
-        /// </summary>
-        public Bindable<WorkingBeatmap> Beatmap { get; }
 
         #region 播放器背景控制
 

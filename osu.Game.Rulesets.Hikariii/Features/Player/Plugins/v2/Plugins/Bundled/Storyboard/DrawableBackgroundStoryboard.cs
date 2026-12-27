@@ -39,22 +39,20 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
             Name = "故事版加载器";
         }
 
+        private readonly IBindable<WorkingBeatmap> currentBeatmap = new Bindable<WorkingBeatmap>();
+        private readonly IBindable<PlayerVisibility> playerVisibility = new Bindable<PlayerVisibility>();
+
         [BackgroundDependencyLoader]
         private void load()
         {
             //DependenciesContainer.Cache(new OverlayColourProvider(OverlayColourScheme.Lime));
 
-            Player.Exiting += PlayExit;
-            Player.Suspending += () => Player.RequestNonBlackBackground(this);
-            Player.Resuming += () =>
-            {
-                if (StoryboardReplacesBackground.Value)
-                    Player.RequestBlackBackground(this);
-            };
+            currentBeatmap.BindTo(Player.CurrentBeatmap);
+            loadStoryboardAsync(currentBeatmap.Value, cancelStoryboardLoad().Token).Wait(); // We want to wait for storyboard to load, this looks good.
+            currentBeatmap.BindValueChanged(v => reloadStoryboard(v.NewValue));
 
-            loadStoryboardAsync(Player.Beatmap.Value, cancelStoryboardLoad().Token).Wait(); // We want to wait for storyboard to load, this looks good.
-
-            Player.OnBeatmapChanged(reloadStoryboard, this);
+            playerVisibility.BindTo(Player.Visibility);
+            playerVisibility.BindValueChanged(v => playerStateChanged(v.NewValue));
 
             NeedToHideTriangles.BindValueChanged(v =>
             {
@@ -71,6 +69,35 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
                 else
                     Player.RequestNonBlackBackground(this);
             });
+        }
+
+        private void playerStateChanged(PlayerVisibility newState)
+        {
+            switch (newState)
+            {
+                case PlayerVisibility.Visible:
+                {
+                    if (StoryboardReplacesBackground.Value)
+                        Player.RequestBlackBackground(this);
+
+                    break;
+                }
+
+                case PlayerVisibility.Suspended:
+                {
+                    Player.RequestNonBlackBackground(this);
+                    break;
+                }
+
+                case PlayerVisibility.Exiting:
+                {
+                    PlayExit();
+                    break;
+                }
+
+                default: // Do nothing
+                    break;
+            }
         }
 
         protected BackgroundStoryboardContainer CreateStoryboard(WorkingBeatmap workingBeatmap)

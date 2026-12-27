@@ -30,6 +30,8 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.Collection.S
         private Container scrollContainer = null!;
         private DrawableCollectionInfo info = null!;
 
+        private readonly IBindable<PlayerVisibility> playerVisibility = new Bindable<PlayerVisibility>();
+
         [BackgroundDependencyLoader]
         private void load()
         {
@@ -68,6 +70,8 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.Collection.S
                     Origin = Anchor.TopRight,
                 }
             };
+
+            playerVisibility.BindTo(mvisScreen.Visibility);
         }
 
         protected override void LoadComplete()
@@ -82,7 +86,13 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.Collection.S
             info.Anchor = info.Origin = Anchor.TopRight;
 
             RefreshCollectionList();
-            mvisScreen.Resuming += RefreshCollectionList;
+            playerVisibility.BindValueChanged(v => playerVisibilityChanged(v.NewValue));
+        }
+
+        private void playerVisibilityChanged(PlayerVisibility newState)
+        {
+            if (newState == PlayerVisibility.Visible)
+                RefreshCollectionList();
         }
 
         private void OnCurrentCollectionChanged(ValueChangedEvent<BeatmapCollection> v)

@@ -1,7 +1,6 @@
 using M.Resources;
 using osu.Framework.Allocation;
 using osu.Framework.Graphics;
-using osu.Framework.Graphics.Containers;
 using osu.Framework.Graphics.Cursor;
 using osu.Framework.IO.Stores;
 using osu.Framework.Platform;
@@ -9,10 +8,10 @@ using osu.Framework.Screens;
 using osu.Game.Database;
 using osu.Game.Graphics;
 using osu.Game.Graphics.Sprites;
-using osu.Game.Graphics.UserInterface;
 using osu.Game.Input;
 using osu.Game.Overlays;
 using osu.Game.Rulesets.Hikariii.Features.Configuration;
+using osu.Game.Rulesets.Hikariii.Features.Player.Plugins;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Extensions;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Loader;
@@ -139,11 +138,14 @@ public partial class TestSceneSongPlayerScreenBase : OsuTestScene
         var next = new LLinScreen();
         next.OnLoadComplete += _ => statusText?.Text = "player loaded";
         stack.Push(CurrentLLin = next);
-        next.Exiting += () =>
+        next.Visibility.BindValueChanged(v =>
         {
+            var newState = v.NewValue;
+            if (newState != PlayerVisibility.Exiting) return;
+
             statusText?.Text = "Player exit.";
             if (CurrentLLin == next)
                 CurrentLLin = null;
-        };
+        });
     }
 }

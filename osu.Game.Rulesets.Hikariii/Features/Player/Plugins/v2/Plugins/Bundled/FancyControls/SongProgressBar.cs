@@ -1,4 +1,5 @@
 using osu.Framework.Allocation;
+using osu.Framework.Bindables;
 using osu.Framework.Extensions.Color4Extensions;
 using osu.Framework.Graphics;
 using osu.Framework.Input.Events;
@@ -51,16 +52,24 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
             });
         }
 
+        private readonly IBindable<bool> playerIdle = new BindableBool();
+
         protected override void LoadComplete()
         {
-            mvis.OnIdle += () =>
-            {
-                if (IsHovered) showIndicators();
-                UpdateValue(fillWidth);
-            };
-            mvis.OnActive += hideIndicators;
-
+            playerIdle.BindTo(mvis.IdleState);
             base.LoadComplete();
+        }
+
+        private void idleStateChanged(bool isIdle)
+        {
+            if (!isIdle)
+            {
+                hideIndicators();
+                return;
+            }
+
+            if (IsHovered) showIndicators();
+            UpdateValue(fillWidth);
         }
 
         protected override bool OnHover(HoverEvent e)
@@ -93,12 +102,12 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
             this.fillWidth = value;
             //fill.Width = value;
 
-            if (mvis.IsIdle)
-            {
+            //if (mvis.IsIdle)
+            //{
                 /*songProgressIndicator.MoveToX(
                     getFinalPosX(songProgressIndicator, (value * UsableWidth) - (songProgressIndicator.Width / 2)),
                     300, Easing.OutQuint);*/
-            }
+            //}
 
             base.UpdateValue(value);
         }
@@ -122,7 +131,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
 
         protected override void Update()
         {
-            if (mvis.IsIdle)
+            if (playerIdle.Value)
             {
                 var indicatorX = indicator.X - 5;
                 var indicatorEnd = indicatorX + indicator.Width + 5;
@@ -150,7 +159,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
 
         private void showIndicators()
         {
-            if (!mvis.IsIdle) return;
+            if (!playerIdle.Value) return;
 
             indicator.Show();
             songProgressIndicator.Show();

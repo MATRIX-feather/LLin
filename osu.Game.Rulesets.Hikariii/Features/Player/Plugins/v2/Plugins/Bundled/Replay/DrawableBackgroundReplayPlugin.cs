@@ -63,12 +63,16 @@ public partial class DrawableBackgroundReplayPlugin : DrawableHikariiiPlugin
         this.scoreManager = new ScoreManager(rulesetStore, () => beatmapManager, storage, realmAccess, api);
         this.leaderboardManager = new LeaderboardManager();
         Add(leaderboardManager);
+
+        currentBeatmap.BindTo(Player.CurrentBeatmap);
     }
+
+    private readonly IBindable<WorkingBeatmap> currentBeatmap = new Bindable<WorkingBeatmap>();
 
     protected override void LoadComplete()
     {
         // We can't FetchWithCriteria when not on the update thread, thus we can't load replays along with the player :(
-        Player.OnBeatmapChanged(onBeatmapChanged, this, true);
+        currentBeatmap.BindValueChanged(v => onBeatmapChanged(v.NewValue), true);
         leaderboardManager.Scores.BindValueChanged(onScoresRefreshed, true);
 
         contentContainer.FadeIn(300);
@@ -105,7 +109,7 @@ public partial class DrawableBackgroundReplayPlugin : DrawableHikariiiPlugin
     /// <returns>A <see cref="Score"/>, null if none found.</returns>
     private Score? pickScore(LeaderboardScores scores)
     {
-        var currentBeatmap = Player.Beatmap.Value;
+        var targetBeatmap = currentBeatmap.Value;
 
         // Cannot use ScoreInfo.Passed here since false positives exist
         Score? targetScore = scores.AllScores.Select(scoreInfo => scoreManager.GetScore(scoreInfo))
@@ -114,7 +118,7 @@ public partial class DrawableBackgroundReplayPlugin : DrawableHikariiiPlugin
         if (targetScore == null) return null;
 
         // Prevent selecting scores that does not match the current beatmap
-        if (!targetScore.ScoreInfo.BeatmapInfo?.Equals(currentBeatmap?.BeatmapInfo ?? null) ?? false)
+        if (!targetScore.ScoreInfo.BeatmapInfo?.Equals(targetBeatmap?.BeatmapInfo ?? null) ?? false)
             return null;
 
         return targetScore;
@@ -161,12 +165,12 @@ public partial class DrawableBackgroundReplayPlugin : DrawableHikariiiPlugin
     /// <param name="cancellationToken">The cancellation token that can be used to cancel the task halfway</param>
     private Task doLoadReplay(Score? viewingScore, CancellationToken cancellationToken)
     {
-        var currentBeatmap = Player.Beatmap.Value;
+        var targetBeatmap = currentBeatmap.Value;
 
         if ((autoplayPreference.Value is AutoplayPreference.AsAlternative && viewingScore == null)
             || autoplayPreference.Value is AutoplayPreference.Always)
         {
-            viewingScore = tryAutoMod(currentBeatmap);
+            viewingScore = tryAutoMod(targetBeatmap);
         }
 
         if (viewingScore == null)
@@ -175,8 +179,8 @@ public partial class DrawableBackgroundReplayPlugin : DrawableHikariiiPlugin
         if (cancellationToken.IsCancellationRequested)
             return Task.FromCanceled(cancellationToken);
 
-        string componentReplay = $"replay-{currentBeatmap.BeatmapInfo.Hash}";
-        Player.ShowBusy(this, componentReplay, $"Loading replay for: {currentBeatmap.Metadata.Title}");
+        string componentReplay = $"replay-{targetBeatmap.BeatmapInfo.Hash}";
+        Player.ShowBusy(this, componentReplay, $"Loading replay for: {targetBeatmap.Metadata.Title}");
 
         var replayContainer = new ReplayContainer(viewingScore)
         {

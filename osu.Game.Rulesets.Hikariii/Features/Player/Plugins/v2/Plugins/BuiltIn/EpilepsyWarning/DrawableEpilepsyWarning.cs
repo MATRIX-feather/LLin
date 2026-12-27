@@ -17,6 +17,8 @@ public partial class DrawableEpilepsyWarning : DrawableHikariiiPlugin
 
     private readonly BindableBool hasEpilepsyWarning = new();
 
+    private readonly IBindable<WorkingBeatmap> currentBeatmap = new Bindable<WorkingBeatmap>();
+
     [BackgroundDependencyLoader]
     private void load()
     {
@@ -32,7 +34,8 @@ public partial class DrawableEpilepsyWarning : DrawableHikariiiPlugin
             Alpha = 0
         };
 
-        waitBeatmapAsync(Player.Beatmap.Value).Wait();
+        currentBeatmap.BindTo(Player.CurrentBeatmap);
+        waitBeatmapAsync(Player.CurrentBeatmap.Value).Wait();
     }
 
     protected override void LoadComplete()
@@ -47,7 +50,7 @@ public partial class DrawableEpilepsyWarning : DrawableHikariiiPlugin
                 warning.FadeOut(2000);
         }, true);
 
-        Player.OnBeatmapChanged(waitAsync, this);
+        currentBeatmap.BindValueChanged(v => waitAsync(v.NewValue));
 
         base.LoadComplete();
     }
