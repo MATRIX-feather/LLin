@@ -46,7 +46,6 @@ using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Extensions;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.BuiltIn.BuiltinControlBar;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.BuiltIn.Core;
-using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.BuiltIn.Core.Pages.PluginManagement;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.BuiltIn.OsuAudio;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Config;
 using osu.Game.Rulesets.Hikariii.Features.SystemIntegration.Media;
@@ -418,12 +417,12 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
 
         public void HideBusy(DrawableHikariiiPlugin pl, string componentID)
         {
-            // We seem to calling HideBusy and ShowBusy everywhere except on the Update thread.
-            // Before I figured out how to resolve this, let's schedule the function if not on update thread.
-            if (!ThreadSafety.IsUpdateThread)
-                Schedule(() => hideBusyPrivate(pl, componentID));
-            else
-                hideBusyPrivate(pl, componentID);
+            if (string.IsNullOrEmpty(componentID))
+                throw new ArgumentException("Calling HideBusy with empty componentID");
+
+            // We are almost calling HideBusy and ShowBusy on any thread.
+            // Before I figured out how to resolve this, let's always schedule the function
+            Schedule(() => hideBusyPrivate(pl, componentID));
         }
 
         private void hideBusyPrivate(DrawableHikariiiPlugin pl, string componentID)
@@ -431,14 +430,13 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
             if (!ThreadSafety.IsUpdateThread)
                 throw new Exception($"Not on update thread: We are on {Thread.CurrentThread.Name}");
 
-            trackingBusyList.Remove(componentID);
-
             string? sessionPluginID = sessionPluginManager.LookupID(pl);
             if (sessionPluginID == null)
                 return;
 
             string busyID = $"{sessionPluginID}/{componentID}";
 
+            trackingBusyList.Remove(componentID);
             busyIndicator.RemoveBusy(busyID);
 
             if (trackingBusyList.Count == 0)
@@ -447,11 +445,11 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
 
         public void ShowBusy(DrawableHikariiiPlugin pl, string componentID, LocalisableString description)
         {
+            if (string.IsNullOrEmpty(componentID))
+                throw new ArgumentException("Calling ShowBusy with empty componentID");
+
             // See HideBusy
-            if (!ThreadSafety.IsUpdateThread)
-                Schedule(() => showBusyPrivate(pl, componentID, description));
-            else
-                showBusyPrivate(pl, componentID, description);
+            Schedule(() => showBusyPrivate(pl, componentID, description));
         }
 
         private void showBusyPrivate(DrawableHikariiiPlugin pl, string componentID, LocalisableString description)

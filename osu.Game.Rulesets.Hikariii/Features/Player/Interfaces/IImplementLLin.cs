@@ -239,17 +239,20 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Interfaces
         #endregion
 
         /// <summary>
-        /// Request the player to display a "Now Loading" indicator
+        /// Notify the user that a plugin is busy working on something.
         /// </summary>
-        /// <param name="drawableHikariiiPlugin">The request source</param>\
-        /// <returns>FALSE if the player already knows that this plugin is busy, otherwise TRUE</returns>
+        /// <param name="drawableHikariiiPlugin">The plugin that's being busy</param>
+        /// <param name="componentID">ID of the task that's running, or a component that's loading</param>
+        /// <param name="description">The description of the task</param>
+        /// <exception cref="ArgumentException">If the componentID is null or empty</exception>
         void ShowBusy(DrawableHikariiiPlugin drawableHikariiiPlugin, string componentID, LocalisableString description);
 
         /// <summary>
-        /// Tell the player that the given source is no longer busy
+        /// Notify the user that the plugin has done working on something.
         /// </summary>
-        /// <param name="drawableHikariiiPlugin">The request source</param>
-        /// <returns>FALSE if the player already knows that this plugin is **NOT** busy, otherwise TRUE</returns>
+        /// <param name="drawableHikariiiPlugin">The plugin that was being busy</param>
+        /// <param name="componentID">ID of the task that was running, or the component that was loading</param>
+        /// <exception cref="ArgumentException">If the componentID is null or empty</exception>
         void HideBusy(DrawableHikariiiPlugin drawableHikariiiPlugin, string componentID);
     }
 }
