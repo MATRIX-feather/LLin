@@ -93,10 +93,10 @@ public partial class DrawableBackgroundReplayPlugin : DrawableHikariiiPlugin
         var newValue = e.NewValue;
         if (newValue == null) return;
 
-        cancelLoad();
+        var tokenSource = cancelLoad();
         removeCurrentReplayFromStage();
 
-        Task.Run(async () => await doLoadReplay(pickScore(newValue), replayLoadingCancellationTokenSource!.Token), replayLoadingCancellationTokenSource!.Token);
+        Task.Run(() => doLoadReplay(pickScore(newValue), tokenSource.Token), tokenSource.Token);
     }
 
     /// <summary>
@@ -148,34 +148,35 @@ public partial class DrawableBackgroundReplayPlugin : DrawableHikariiiPlugin
 
     private CancellationTokenSource? replayLoadingCancellationTokenSource;
 
-    private void cancelLoad()
+    private CancellationTokenSource cancelLoad()
     {
-        if (replayLoadingCancellationTokenSource != null)
-        {
-            Player.HideBusy(this, "replay");
-            replayLoadingCancellationTokenSource.Cancel();
-        }
-
-        replayLoadingCancellationTokenSource = new CancellationTokenSource();
+        replayLoadingCancellationTokenSource?.Cancel();
+        return replayLoadingCancellationTokenSource = new CancellationTokenSource();
     }
 
     /// <summary>
     ///
     /// </summary>
     /// <param name="viewingScore">The score to view, leave null for autoplay for the current beatmap</param>
-    private async Task doLoadReplay(Score? viewingScore, CancellationToken cancellationToken)
+    /// <param name="cancellationToken">The cancellation token that can be used to cancel the task halfway</param>
+    private Task doLoadReplay(Score? viewingScore, CancellationToken cancellationToken)
     {
         var currentBeatmap = Player.Beatmap.Value;
 
         if ((autoplayPreference.Value is AutoplayPreference.AsAlternative && viewingScore == null)
             || autoplayPreference.Value is AutoplayPreference.Always)
         {
-            viewingScore = await tryAutoMod(currentBeatmap);
+            viewingScore = tryAutoMod(currentBeatmap);
         }
 
-        if (viewingScore == null || cancellationToken.IsCancellationRequested) return;
+        if (viewingScore == null)
+            return Task.CompletedTask;
 
-        Player.ShowBusy(this, "replay", $"Loading replay for: {currentBeatmap.Metadata.Title}");
+        if (cancellationToken.IsCancellationRequested)
+            return Task.FromCanceled(cancellationToken);
+
+        string componentReplay = $"replay-{currentBeatmap.BeatmapInfo.Hash}";
+        Player.ShowBusy(this, componentReplay, $"Loading replay for: {currentBeatmap.Metadata.Title}");
 
         var replayContainer = new ReplayContainer(viewingScore)
         {
@@ -186,20 +187,26 @@ public partial class DrawableBackgroundReplayPlugin : DrawableHikariiiPlugin
 
         Schedule(() =>
         {
-            if (cancellationToken.IsCancellationRequested) return;
+            Player.HideBusy(this, componentReplay);
 
-            Player.HideBusy(this, "replay");
+            if (cancellationToken.IsCancellationRequested)
+            {
+                replayContainer.Dispose();
+                return;
+            }
 
             this.displayingReplay = replayContainer;
             contentContainer.Add(replayContainer);
             replayContainer.Show();
         });
+
+        return Task.CompletedTask;
     }
 
-    private Task<Score?> tryAutoMod(WorkingBeatmap workingBeatmap)
+    private Score? tryAutoMod(WorkingBeatmap workingBeatmap)
     {
         if (!workingBeatmap.BeatmapInfo.Ruleset.Available)
-            return Task.FromResult<Score?>(null);
+            return null;
 
         var ruleset = workingBeatmap.BeatmapInfo.Ruleset.CreateInstance();
         var autoPlay = ruleset.GetAutoplayMod();
@@ -212,15 +219,15 @@ public partial class DrawableBackgroundReplayPlugin : DrawableHikariiiPlugin
         Player.HideBusy(this, $"automod-{workingBeatmap.BeatmapInfo.Hash}");
 
         if (replay == null)
-            return Task.FromResult<Score?>(null);
+            return null;
 
-        return Task.FromResult<Score?>(new Score
+        return new Score
         {
             Replay = replay.Replay,
             ScoreInfo = new ScoreInfo(playableBeatmap.BeatmapInfo, ruleset.RulesetInfo)
             {
                 Date = DateTimeOffset.Now
             }
-        });
+        };
     }
 }
