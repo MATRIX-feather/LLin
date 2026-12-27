@@ -7,13 +7,10 @@ using osu.Framework.Development;
 using osu.Framework.Graphics;
 using osu.Framework.Timing;
 using osu.Game.Beatmaps;
-using osu.Game.Localisation;
 using osu.Game.Overlays;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.Storyboard.Storyboard;
 using osu.Game.Rulesets.Hikariii.Localisation.LLin;
 using osu.Game.Rulesets.Hikariii.Localisation.LLin.Plugins;
-using osu.Game.Screens.Play;
-using osuTK;
 
 namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.Storyboard
 {
@@ -42,17 +39,6 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
             Name = "故事版加载器";
         }
 
-        private readonly PlayerLoaderDisclaimer epilepsyWarning = new(PlayerLoaderStrings.EpilepsyWarningTitle, PlayerLoaderStrings.EpilepsyWarningContent)
-        {
-            Anchor = Anchor.TopCentre,
-            Origin = Anchor.TopCentre,
-            Margin = new MarginPadding(20),
-            Depth = -1,
-            Width = 0.5f,
-            Scale = new Vector2(2f),
-            Alpha = 0
-        };
-
         [BackgroundDependencyLoader]
         private void load()
         {
@@ -69,8 +55,6 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
             loadStoryboardAsync(Player.Beatmap.Value, cancelStoryboardLoad().Token).Wait(); // We want to wait for storyboard to load, this looks good.
 
             Player.OnBeatmapChanged(reloadStoryboard, this);
-
-            AddInternal(epilepsyWarning);
 
             NeedToHideTriangles.BindValueChanged(v =>
             {
@@ -112,9 +96,6 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
             Player.RequestNonCleanBackground(this);
             Player.RequestNonBlackBackground(this);
 
-            epilepsyWarning.FinishTransforms();
-            epilepsyWarning.Hide();
-
             exitCurrentStoryboard();
             cancelStoryboardLoad();
 
@@ -154,8 +135,6 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
 
             NeedToHideTriangles.Value = false;
             StoryboardReplacesBackground.Value = false;
-
-            epilepsyWarning.FadeOut(300);
 
             exitCurrentStoryboard();
             var token = cancelStoryboardLoad().Token;
@@ -208,10 +187,6 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
 
             NeedToHideTriangles.Value = parentBeatmap.Storyboard.HasDrawable;
             StoryboardReplacesBackground.Value = parentBeatmap.Storyboard.ReplacesBackground;
-
-            epilepsyWarning.FinishTransforms();
-            if (parentBeatmap.Beatmap.EpilepsyWarning)
-                epilepsyWarning.FadeIn(300).Then().Delay(5000).FadeOut(300);
         }
     }
 }
