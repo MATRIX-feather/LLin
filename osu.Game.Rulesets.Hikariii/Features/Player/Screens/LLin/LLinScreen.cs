@@ -587,12 +587,18 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
 
         public void AddBottomSafeArea(DrawableHikariiiPlugin plugin, float amount)
         {
+            if (!ThreadSafety.IsUpdateThread)
+                throw new InvalidOperationException("Modifying safe area while not on update thread.");
+
             safeAreaPaddings[plugin] = amount;
             updateBottomPadding();
         }
 
         public void RemoveBottomSafeArea(DrawableHikariiiPlugin plugin)
         {
+            if (!ThreadSafety.IsUpdateThread)
+                throw new InvalidOperationException("Modifying safe area while not on update thread.");
+
             safeAreaPaddings.Remove(plugin);
             updateBottomPadding();
         }
