@@ -105,6 +105,11 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
                 if (!LLin.SeekTo(target))
                     progressBar.FlashColour(Color4.Red, 1000, Easing.OutQuint);
             };
+        }
+
+        protected override void LoadComplete()
+        {
+            base.LoadComplete();
 
             // todo: FIXME figure out why Show() is not called, see LLinScreen#tryMakeActive()
             setSafeAreaModifier("base_container", button_height_large + contentContainer.Margin.Bottom);
