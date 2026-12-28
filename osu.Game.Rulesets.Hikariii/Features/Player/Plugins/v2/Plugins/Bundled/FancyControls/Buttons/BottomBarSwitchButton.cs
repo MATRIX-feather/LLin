@@ -59,7 +59,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
                 case true:
                     BgBox.FadeColour(ActivateColor, duration, Easing.OutQuint);
                     ContentFillFlow.FadeColour(ColourProvider.ForegroundTextColor, duration, Easing.OutQuint);
-                    outerContent!.BorderColour = ColourInfo.GradientVertical(ActivateColor, ActivateColorBorder);
+                    OuterContent!.BorderColour = ColourInfo.GradientVertical(ActivateColor, ActivateColorBorder);
 
                     if (animate)
                         OnToggledOnAnimation();
@@ -68,7 +68,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
                 case false:
                     BgBox.FadeColour(InActivateColor, duration, Easing.OutQuint);
                     ContentFillFlow.FadeColour(Colour4.White, duration, Easing.OutQuint);
-                    outerContent!.BorderColour = ColourInfo.GradientVertical(InActivateColor, InActivateColorBorder);
+                    OuterContent!.BorderColour = ColourInfo.GradientVertical(InActivateColor, InActivateColorBorder);
                     break;
             }
         }

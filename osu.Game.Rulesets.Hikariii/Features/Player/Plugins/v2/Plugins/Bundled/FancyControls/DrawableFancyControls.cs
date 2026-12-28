@@ -24,6 +24,9 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
 
         public override ContentLayerType ContentLayer => ContentLayerType.Overlay;
 
+        private const float button_height_small = 30f;
+        private const float button_height_large = button_height_small * 1.25f;
+
         public DrawableFancyControls()
         {
             Name = "底栏";
@@ -31,8 +34,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
 
             Anchor = Anchor.BottomCentre;
             Origin = Anchor.BottomCentre;
-            RelativeSizeAxes = Axes.X;
-            AutoSizeAxes = Axes.Y;
+            RelativeSizeAxes = Axes.Both;
 
             InternalChildren =
             [
@@ -42,6 +44,8 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
                     Origin = Anchor.BottomCentre,
                     RelativeSizeAxes = Axes.X,
                     AutoSizeAxes = Axes.Y,
+                    Margin = new MarginPadding { Bottom = 10 },
+                    Padding = new MarginPadding { Horizontal = 5 },
                     Children =
                     [
                         leftContent = new FillFlowContainer<BottomBarButton>
@@ -49,28 +53,27 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
                             Name = "Left Container",
                             Anchor = Anchor.BottomLeft,
                             Origin = Anchor.BottomLeft,
-                            AutoSizeAxes = Axes.Both,
-                            Spacing = new Vector2(5),
-                            Margin = new MarginPadding { Left = 5, Bottom = 10 }
+                            RelativeSizeAxes = Axes.X,
+                            Height = button_height_small,
+                            Spacing = new Vector2(5)
                         },
                         centreContent = new FillFlowContainer<BottomBarButton>
                         {
                             Name = "Centre Container",
                             Anchor = Anchor.BottomCentre,
                             Origin = Anchor.BottomCentre,
-                            AutoSizeAxes = Axes.Both,
-                            Spacing = new Vector2(2.5f),
-                            Scale = new Vector2(1.25f),
-                            Margin = new MarginPadding { Bottom = 10 }
+                            RelativeSizeAxes = Axes.X,
+                            Height = button_height_large,
+                            Spacing = new Vector2(2.5f)
                         },
                         rightContent = new FillFlowContainer<BottomBarButton>
                         {
                             Name = "Right Container",
                             Anchor = Anchor.BottomRight,
                             Origin = Anchor.BottomRight,
-                            AutoSizeAxes = Axes.Both,
-                            Spacing = new Vector2(5),
-                            Margin = new MarginPadding { Right = 5, Bottom = 10 }
+                            RelativeSizeAxes = Axes.X,
+                            Height = button_height_small,
+                            Spacing = new Vector2(5)
                         }
                     ]
                 },
@@ -79,8 +82,10 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
                     Name = "Plugin Entries Container",
                     Anchor = Anchor.BottomCentre,
                     Origin = Anchor.BottomCentre,
-                    AutoSizeAxes = Axes.Both,
+                    RelativeSizeAxes = Axes.X,
+                    Height = button_height_small,
                     Spacing = new Vector2(5),
+                    Margin = new MarginPadding { Bottom = (button_height_large + contentContainer.Margin.Bottom) + 5 },
                     Alpha = 0
                 },
                 progressBar = new SongProgressBar()
@@ -100,6 +105,9 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
                 if (!LLin.SeekTo(target))
                     progressBar.FlashColour(Color4.Red, 1000, Easing.OutQuint);
             };
+
+            // todo: FIXME figure out why Show() is not called, see LLinScreen#tryMakeActive()
+            setSafeAreaModifier("base_container", button_height_large + contentContainer.Margin.Bottom);
         }
 
         private void idleStateChanged(bool isIdle)
@@ -113,29 +121,17 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
             progressBar.CurrentTime = LLin!.CurrentTrack.CurrentTime;
             progressBar.EndTime = LLin.CurrentTrack.Length;
 
-            float margin = 0f;
-
-            foreach (var drawable in contentContainer.Children)
-            {
-                if (drawable.Equals(floatingContent)) continue;
-
-                margin = Math.Max(margin, drawable.Margin.Bottom + drawable.Height);
-            }
-
-            floatingContent.Margin = new MarginPadding { Bottom = margin + 15 };
-
             base.Update();
         }
 
         public override void Show()
         {
-            contentContainer.MoveToY(0, 300, Easing.OutQuint);
+            contentContainer.MoveToY(0, 300, Easing.OutQuint)
+                            .OnComplete(_ => setSafeAreaModifier("base_container", button_height_large + contentContainer.Margin.Bottom));
+
             floatingContent.MoveToY(0, 300, Easing.OutQuint);
 
             progressBar.MoveToY(0, 300, Easing.OutQuint);
-
-            setSafeAreaModifier("base_container", contentContainer.Height);
-            setSafeAreaModifier("hide_padding", 0f);
         }
 
         public override void Hide()
@@ -146,7 +142,6 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
             progressBar.MoveToY(4f, 300, Easing.OutQuint);
 
             setSafeAreaModifier("base_container", 0f);
-            setSafeAreaModifier("hide_padding", 15f);
         }
 
         private void setSafeAreaModifier(string name, float amount)
@@ -165,11 +160,16 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
         {
             float total = safeAreaModifiers.Values.Sum();
 
-            //todo: FIXME fix after migrating this to the new DrawableHikariiiPlugin form
-            /*if (total <= 0f)
-                LLin?.RemoveBottomSafeArea(this);
+            Logging.Log($"SUM {total}");
+            foreach (var safeAreaModifier in safeAreaModifiers)
+            {
+                Logging.Log($"SUM -- K {safeAreaModifier.Key} -- V {safeAreaModifier.Value}");
+            }
+
+            if (total <= 0f)
+                Player.RemoveBottomSafeArea(this);
             else
-                LLin?.AddBottomSafeArea(this, total + 15);*/
+                Player.AddBottomSafeArea(this, total + 15);
         }
 
         public bool OkForHide() => !IsHovered;
@@ -192,18 +192,27 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
             {
                 case FunctionType.Audio:
                     button.ShearStrength = 0.1f;
+                    button.Anchor = Anchor.BottomCentre;
+                    button.Origin = Anchor.BottomCentre;
+                    button.FillAspectRatio = 1.35f;
                     centreContent.Add(button);
                     break;
 
                 case FunctionType.Base:
+                    button.Anchor = Anchor.BottomLeft;
+                    button.Origin = Anchor.BottomLeft;
                     leftContent.Add(button);
                     break;
 
                 case FunctionType.Misc:
+                    button.Anchor = Anchor.BottomRight;
+                    button.Origin = Anchor.BottomRight;
                     rightContent.Add(button);
                     break;
 
                 case FunctionType.Plugin:
+                    button.Anchor = Anchor.BottomCentre;
+                    button.Origin = Anchor.BottomCentre;
                     floatingContent.Add(button);
                     break;
 
@@ -215,6 +224,8 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
                         ShearStrength = 0.1f
                     };
 
+                    newButton.Anchor = Anchor.BottomCentre;
+                    newButton.Origin = Anchor.BottomCentre;
                     centreContent.Add(newButton);
                     break;
 
@@ -293,11 +304,6 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
 
         public void ShowFunctionControl()
         {
-            // workaround: 调用FadeIn后，floatingContent不会立即显现 -> 不会被计算在物件的高度里
-            //             所以我们需要设置一下透明度来让他能被计算到
-            if (!floatingContent.IsPresent)
-                floatingContent.Alpha = 0.01f;
-
             floatingContent.FadeIn(500, Easing.OutQuint);
             setSafeAreaModifier("floating", floatingContent.Height);
         }

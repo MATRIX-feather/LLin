@@ -3,9 +3,11 @@ using osu.Framework.Allocation;
 using osu.Framework.Bindables;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Audio;
+using osu.Framework.Graphics.Containers;
 using osu.Game.Beatmaps;
 using osu.Game.Rulesets.Hikariii.Features.Player.Interfaces;
 using osu.Game.Rulesets.Hikariii.Features.Player.Interfaces.Plugins;
+using osuTK;
 
 namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.FancyControls.Buttons
 {
@@ -24,10 +26,30 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
         public SongProgressButton(IToggleableFunctionProvider provider)
             : base(provider)
         {
+            FillMode = FillMode.Stretch;
+            RelativeSizeAxes = Axes.Y;
             AutoSizeAxes = Axes.X;
         }
 
         private readonly IBindable<WorkingBeatmap> beatmap = new Bindable<WorkingBeatmap>();
+
+        protected override Container CreateOuterContentContainer()
+        {
+            var container = base.CreateOuterContentContainer();
+            container.RelativeSizeAxes = Axes.Y;
+            container.AutoSizeAxes = Axes.X;
+
+            return container;
+        }
+
+        protected override Container CreateContentContainer()
+        {
+            var container = base.CreateContentContainer();
+            container.RelativeSizeAxes = Axes.Y;
+            container.AutoSizeAxes = Axes.X;
+
+            return container;
+        }
 
         [BackgroundDependencyLoader]
         private void load()
@@ -35,11 +57,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
             beatmap.BindTo(mvis.CurrentBeatmap);
             beatmap.BindValueChanged(v => onBeatmapChanged(v.NewValue), true);
 
-            if (this.outerContent != null)
-            {
-                this.outerContent.RelativeSizeAxes = Axes.Y;
-                this.outerContent.AutoSizeAxes = Axes.X;
-            }
+            SpriteText.Scale = new Vector2(1.15f);
         }
 
         private void onBeatmapChanged(WorkingBeatmap? obj) => lastSecond = -1;

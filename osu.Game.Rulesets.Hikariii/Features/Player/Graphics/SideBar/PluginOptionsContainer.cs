@@ -113,7 +113,9 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar
 
             if (nextDisplay == null)
             {
-                Hide();
+                if (this.State.Value != Visibility.Hidden)
+                    Hide();
+
                 return;
             }
 
@@ -131,7 +133,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar
                 throw new Exception($"Parent error: Going to present {nextDrawable}, but its existing parent is not the content container");
 
             nextDrawable.ClearTransforms();
-            nextDrawable.FadeOut().Then().Delay(duration / 2).FadeIn(duration / 2);
+            nextDrawable.FadeOut().Then().FadeIn(duration / 2);
 
             Show();
         }
@@ -195,6 +197,8 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Graphics.SideBar
                             .MoveToX(35, duration, Easing.OutQuint);
 
             dropdown.FadeOut(duration, Easing.OutQuint);
+
+            CurrentDisplay.Value = null;
         }
 
         protected override void PopIn()

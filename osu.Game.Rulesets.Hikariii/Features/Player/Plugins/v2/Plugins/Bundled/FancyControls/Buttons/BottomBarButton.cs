@@ -1,6 +1,3 @@
-#nullable disable
-
-using JetBrains.Annotations;
 using osu.Framework.Allocation;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Colour;
@@ -44,11 +41,29 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
 
         private IconUsage emptyIcon => new();
 
-        [CanBeNull]
-        private Container content;
+        protected virtual Container CreateContentContainer() => new()
+        {
+            RelativeSizeAxes = Axes.Both,
+            Anchor = Anchor.Centre,
+            Origin = Anchor.Centre,
+            Shear = new Vector2(-ShearStrength, 0f),
+            Masking = true,
+        };
 
-        [CanBeNull]
-        protected Container outerContent;
+        protected Container Content { get; }
+
+        protected virtual Container CreateOuterContentContainer() => new()
+        {
+            Masking = true,
+            Shear = new Vector2(ShearStrength, 0f),
+            CornerRadius = 7,
+            BorderThickness = 2,
+            RelativeSizeAxes = Axes.Both,
+            Anchor = Anchor.Centre,
+            Origin = Anchor.Centre,
+        };
+
+        protected Container OuterContent { get; }
 
         public LocalisableString TooltipText { get; set; }
 
@@ -65,97 +80,67 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
             Size = new Vector2(13),
         };
 
-        public new Axes AutoSizeAxes
-        {
-            get => base.AutoSizeAxes;
-            set => base.AutoSizeAxes = value;
-        }
-
         public readonly IFunctionProvider Provider;
-
-        private float shearStrength;
 
         public float ShearStrength
         {
-            get => shearStrength;
+            get;
             set
             {
-                shearStrength = value;
-                this.Schedule(() =>
-                {
-                    if (outerContent != null)
-                        outerContent.Shear = new Vector2(ShearStrength, 0f);
-
-                    if (content != null)
-                        content.Shear = new Vector2(-ShearStrength, 0f);
-                });
+                field = value;
+                OuterContent.Shear = new Vector2(ShearStrength, 0f);
+                Content.Shear = new Vector2(-ShearStrength, 0f);
             }
         }
 
-        public BottomBarButton(IFunctionProvider provider = null)
+        public BottomBarButton(IFunctionProvider provider)
         {
-            Size = new Vector2(30);
+            RelativeSizeAxes = Axes.Both;
+            FillMode = FillMode.Fit;
 
-            Anchor = Anchor.Centre;
-            Origin = Anchor.Centre;
-
-            if (provider == null) return;
+            Content = CreateContentContainer();
+            OuterContent = CreateOuterContentContainer();
 
             Icon = provider.Icon;
             SpriteText.Text = provider.Title;
             SpriteIcon.Icon = provider.Icon;
             TooltipText = provider.Description;
-            Size = provider.Size;
+            //Size = provider.Size;
             Provider = provider;
         }
 
         [BackgroundDependencyLoader]
         private void load()
         {
-            InternalChild = outerContent = new Container
+            InternalChild = OuterContent;
+
+            OuterContent.AddRange(
+            [
+                BgBox = new Box
+                {
+                    RelativeSizeAxes = Axes.Both,
+                    Colour = ColourProvider.Background3
+                },
+                Content,
+                flashBox = new Box
+                {
+                    RelativeSizeAxes = Axes.Both,
+                    Colour = Color4.White,
+                    Alpha = 0,
+                },
+                new HoverClickSounds()
+            ]);
+
+            Content.Add(ContentFillFlow = new FillFlowContainer
             {
-                Masking = true,
-                Shear = new Vector2(ShearStrength, 0f),
-                CornerRadius = 7,
-                BorderThickness = 2,
-                RelativeSizeAxes = Axes.Both,
+                Margin = new MarginPadding { Left = 15, Right = 15 },
+                AutoSizeAxes = Axes.X,
+                RelativeSizeAxes = Axes.Y,
                 Anchor = Anchor.Centre,
                 Origin = Anchor.Centre,
-
-                Children = new Drawable[]
-                {
-                    BgBox = new Box
-                    {
-                        RelativeSizeAxes = Axes.Both,
-                        Colour = ColourProvider.Background3
-                    },
-                    content = new Container
-                    {
-                        RelativeSizeAxes = Axes.Both,
-                        Anchor = Anchor.Centre,
-                        Origin = Anchor.Centre,
-                        Shear = new Vector2(-ShearStrength, 0f),
-                        Masking = true,
-                        Child = ContentFillFlow = new FillFlowContainer
-                        {
-                            Margin = new MarginPadding { Left = 15, Right = 15 },
-                            AutoSizeAxes = Axes.X,
-                            RelativeSizeAxes = Axes.Y,
-                            Anchor = Anchor.Centre,
-                            Origin = Anchor.Centre,
-                            Spacing = new Vector2(5),
-                            Direction = FillDirection.Horizontal
-                        }
-                    },
-                    flashBox = new Box
-                    {
-                        RelativeSizeAxes = Axes.Both,
-                        Colour = Color4.White,
-                        Alpha = 0,
-                    },
-                    new HoverClickSounds()
-                }
-            };
+                Spacing = new Vector2(5),
+                Direction = FillDirection.Horizontal
+            });
 
             if (!Icon.Equals(emptyIcon))
                 ContentFillFlow.Add(SpriteIcon);
@@ -163,17 +148,10 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
             if (string.IsNullOrEmpty(Title.ToString()))
                 ContentFillFlow.Add(SpriteText);
 
-            // From OsuAnimatedButton
-            if (AutoSizeAxes != Axes.None)
-            {
-                content.RelativeSizeAxes = (Axes.Both & ~AutoSizeAxes);
-                content.AutoSizeAxes = AutoSizeAxes;
-            }
-
             colourProvider.HueColour.BindValueChanged(_ =>
             {
                 BgBox.Colour = ColourProvider.Background3;
-                outerContent.BorderColour = ColourInfo.GradientVertical(colourProvider.Background3, colourProvider.Background1);
+                OuterContent.BorderColour = ColourInfo.GradientVertical(colourProvider.Background3, colourProvider.Background1);
             }, true);
         }
 
@@ -181,13 +159,13 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
         {
             var mouseSpace = ToLocalSpace(e.ScreenSpaceMousePosition);
 
-            outerContent.ScaleTo(0.9f, 2000, Easing.OutQuint);
+            OuterContent.ScaleTo(0.9f, 2000, Easing.OutQuint);
             return base.OnMouseDown(e);
         }
 
         protected override void OnMouseUp(MouseUpEvent e)
         {
-            outerContent.ScaleTo(1f, 1000, Easing.OutElastic);
+            OuterContent.ScaleTo(1f, 1000, Easing.OutElastic);
             flashBox.FadeOut(1000, Easing.OutQuint);
 
             base.OnMouseUp(e);
