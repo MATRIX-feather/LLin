@@ -1,7 +1,7 @@
 using System;
 using osu.Game.Beatmaps;
 
-namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.Collection.Utils
+namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.Collection.Utils
 {
     public static class BeatmapInfoExtensions
     {

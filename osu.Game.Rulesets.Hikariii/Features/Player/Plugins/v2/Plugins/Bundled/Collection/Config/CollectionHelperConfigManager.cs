@@ -1,9 +1,8 @@
 using osu.Framework.Platform;
-using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.Collection.Sorter;
-using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins;
+using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.Collection.Sorter;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Config;
 
-namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.Collection.Config
+namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.Collection.Config
 {
     public class CollectionHelperConfigManager(Storage storage, IHikariiiPluginProvider provider) : PluginConfigManager<CollectionSettings>(storage, provider)
     {

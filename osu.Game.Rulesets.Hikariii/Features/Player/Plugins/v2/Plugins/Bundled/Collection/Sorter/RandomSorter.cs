@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using osu.Game.Beatmaps;
 
-namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.Collection.Sorter;
+namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.Collection.Sorter;
 
 public class RandomSorter : IBeatmapSorter
 {

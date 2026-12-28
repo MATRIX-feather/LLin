@@ -4,7 +4,7 @@ using osu.Game.Rulesets.Hikariii.Features.Player.Interfaces.Plugins;
 using osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Types;
 using osu.Game.Rulesets.Hikariii.Localisation.LLin.Plugins;
 
-namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.Collection.Sidebar
+namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.Collection.Sidebar
 {
     public class CollectionFunctionProvider : ButtonWrapper, IPluginFunctionProvider
     {

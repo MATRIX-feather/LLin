@@ -13,7 +13,7 @@ using osu.Game.Rulesets.Hikariii.Features.Player.Misc;
 using osu.Game.Rulesets.Hikariii.Localisation.LLin.Plugins;
 using osuTK;
 
-namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.Bundle.Collection.Sidebar
+namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.Collection.Sidebar
 {
     public partial class DrawableCollectionInfo : CompositeDrawable
     {
