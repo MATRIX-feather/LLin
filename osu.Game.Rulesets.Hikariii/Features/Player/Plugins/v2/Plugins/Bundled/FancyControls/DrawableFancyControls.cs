@@ -160,12 +160,6 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
         {
             float total = safeAreaModifiers.Values.Sum();
 
-            Logging.Log($"SUM {total}");
-            foreach (var safeAreaModifier in safeAreaModifiers)
-            {
-                Logging.Log($"SUM -- K {safeAreaModifier.Key} -- V {safeAreaModifier.Value}");
-            }
-
             if (total <= 0f)
                 Player.RemoveBottomSafeArea(this);
             else
