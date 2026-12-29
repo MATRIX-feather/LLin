@@ -90,6 +90,7 @@ public partial class ListenerLoader : AbstractHandler
             {
                 plMgr.LoadFrom(new HikariiiCorePluginLoader(), out _);
                 plMgr.LoadFrom(new HikariiiExternalPluginLoader(), out _);
+                plMgr.LoadFrom(new HikariiiDefaultBuiltinPluginLoader(), out _);
                 plMgr.LoadFrom(new HikariiiBundledPluginLoader(), out _);
                 plMgr.AttachAudioAndFunctionbarConfigChanges();
             };

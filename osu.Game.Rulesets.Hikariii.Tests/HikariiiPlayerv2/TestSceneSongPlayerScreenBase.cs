@@ -59,6 +59,7 @@ public partial class TestSceneSongPlayerScreenBase : OsuTestScene
         Dependencies.CacheAs(typeof(IHikariiiPluginManager), PluginHub);
         PluginHub.LoadFrom(new HikariiiCorePluginLoader(), out _);
         PluginHub.LoadFrom(new HikariiiExternalPluginLoader(), out _);
+        PluginHub.LoadFrom(new HikariiiDefaultBuiltinPluginLoader(), out _);
         PluginHub.LoadFrom(new HikariiiBundledPluginLoader(), out _);
         PluginHub.AttachAudioAndFunctionbarConfigChanges();
 
