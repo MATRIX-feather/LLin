@@ -73,18 +73,88 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
         private readonly Bindable<PlayerVisibility> playerVisibility = new();
         public IBindable<PlayerVisibility> Visibility => playerVisibility;
 
-        private bool IsIdle
+        #region PlayerIdle, InputIdle
+
+        private readonly BindableBool suppressIdleStateChange = new();
+
+        private const double idle_wait_time = 3000;
+        private double lastInputIdleTime;
+
+        public bool InputActive
+        {
+            get;
+            set
+            {
+                if (field == value) return;
+
+                field = value;
+
+                inputIdleExternal.Value = !value;
+                onInputActiveChanged(value);
+            }
+        }
+
+        private void onInputActiveChanged(bool isInputActive)
+        {
+            if (isInputActive)
+            {
+                currentFunctionBar?.ShowFunctionControl();
+            }
+            else
+            {
+                currentFunctionBar?.HideFunctionControl();
+                lastInputIdleTime = Clock.CurrentTime;
+            }
+        }
+
+        private readonly Bindable<bool> inputIdleExternal = new();
+        public IBindable<bool> InputIdle => inputIdleExternal;
+
+        private bool targetIdleState
         {
             get;
             set
             {
                 field = value;
-                idleStateExternal.Value = value;
+
+                if (suppressIdleStateChange.Value) return;
+
+                actualIdleState = value;
             }
         }
 
-        private readonly Bindable<bool> idleStateExternal = new();
-        public IBindable<bool> IdleState => idleStateExternal;
+        private bool actualIdleState
+        {
+            get;
+            set
+            {
+                if (field == value) return;
+
+                field = value;
+                playerIdleExternal.Value = value;
+
+                onIdleStateChanged(value);
+            }
+        }
+
+        private void onIdleStateChanged(bool isIdle)
+        {
+            if (isIdle)
+            {
+                currentFunctionBar?.Hide();
+                applyBackgroundBrightness(true, idleBgDim.Value);
+            }
+            else
+            {
+                currentFunctionBar?.Show();
+                applyBackgroundBrightness();
+            }
+        }
+
+        private readonly Bindable<bool> playerIdleExternal = new();
+        public IBindable<bool> PlayerIdle => playerIdleExternal;
+
+        #endregion IdleState, MouseActive
 
         private readonly Bindable<WorkingBeatmap> currentBeatmap = new();
         public IBindable<WorkingBeatmap> CurrentBeatmap => currentBeatmap;
@@ -266,7 +336,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
             //更新currentFunctionBarProvider
             currentFunctionBar = newProvider;
 
-            if (controlDisplayTemp.Value > 0f)
+            if (InputActive)
                 newProvider.ShowFunctionControl();
         }
 
@@ -295,18 +365,13 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
 
         protected override bool OnMouseMove(MouseMoveEvent e)
         {
-            tryMakeActive(false);
-            showFunctionControlTemporary();
-
+            targetIdleState = false;
             return base.OnMouseMove(e);
         }
 
         protected override void OnHoverLost(HoverLostEvent e)
         {
-            if (lockButton.Bindable.Value && IsIdle && !lockButton.Bindable.Disabled)
-                lockButton.Bindable.Toggle();
-
-            tryMakeActive(false);
+            targetIdleState = false;
             base.OnHoverLost(e);
         }
 
@@ -388,7 +453,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
             ApplyToBackground(b =>
             {
                 Color4 targetColor = auto
-                    ? OsuColour.Gray(IsIdle ? idleBgDim.Value : 0.6f)
+                    ? OsuColour.Gray(actualIdleState ? idleBgDim.Value : 0.6f)
                     : OsuColour.Gray(brightness);
 
                 b.FadeColour(blackBackground.Value ? Color4.Black : targetColor, 300, Easing.OutQuint);
@@ -557,7 +622,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
 
         public override bool AllowUserExit => false;
 
-        public override bool CursorVisible => !IsIdle
+        public override bool CursorVisible => actualIdleState
                                               || sidebar.State.Value == Framework.Graphics.Containers.Visibility.Visible
                                               || tabControl.IsVisible.Value //TabControl可见
                                               || IsHovered == false; //隐藏界面或侧边栏可见，显示光标
@@ -760,18 +825,14 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
                     Action = () =>
                     {
                         //隐藏界面，锁定更改并隐藏锁定按钮
-                        tryMakeIdle(true);
+                        targetIdleState = true;
+                        actualIdleState = true;
 
                         //隐藏侧边栏
                         sidebar.ShowComponent(null);
 
-                        lockButton.Bindable.Disabled = false;
-                        lockButton.Bindable.Value = true;
-
                         //防止手机端无法恢复界面
-                        lockButton.Bindable.Disabled = RuntimeInfo.IsDesktop;
-
-                        showFunctionControlTemporary();
+                        suppressIdleStateChange.Value = RuntimeInfo.IsDesktop;
 
                         return true;
                     },
@@ -819,14 +880,10 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
                 lockButton = new ToggleableButtonWrapper
                 {
                     Description = LLinBaseStrings.LockInterface,
-                    Action = () =>
-                    {
-                        showFunctionControlTemporary();
-
-                        return true;
-                    },
+                    Action = () => true,
                     Type = FunctionType.Plugin,
-                    Icon = FontAwesome.Solid.Lock
+                    Icon = FontAwesome.Solid.Lock,
+                    Bindable = { BindTarget = suppressIdleStateChange }
                 }
             ]);
 
@@ -898,11 +955,6 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
                             Description = sidebarPageMetadata.Description ?? default,
                             Type = FunctionType.Plugin
                         });
-
-                        if (sidebarPageMetadata.PreferredShortcutKey == null) continue;
-
-                        //todo: FIXME implement this again
-                        //customActions.Add(new HikariiiCustomAction((InputKey)sidebarPageMetadata.preferredShortcutKey, new HikariiiGeneratedAction(() => buttonWrapper.Active())));
                     }
                 }
                 catch (Exception e)
@@ -934,10 +986,16 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
                     nightcoreBeatContainer.Hide();
             }, true);
 
+            suppressIdleStateChange.BindValueChanged(v =>
+            {
+                if (!v.NewValue)
+                    actualIdleState = targetIdleState;
+            });
+
             inputIdle.BindValueChanged(v =>
             {
-                if (v.NewValue) tryMakeIdle(false);
-            });
+                InputActive = !v.NewValue;
+            }, true);
 
             //更新当前音乐控制插件
             audioControlName.BindValueChanged(v =>
@@ -1088,19 +1146,6 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
             }, true);
         }
 
-        private readonly BindableFloat controlDisplayTemp = new();
-
-        private void showFunctionControlTemporary()
-        {
-            if (controlDisplayTemp.Value <= 0f)
-                currentFunctionBar?.ShowFunctionControl();
-
-            controlDisplayTemp.Value = 114514f;
-
-            this.TransformBindableTo(controlDisplayTemp, 0f, 4000)
-                .OnComplete(_ => currentFunctionBar?.HideFunctionControl());
-        }
-
         public override bool RequestsFocus => true;
 
         public override bool AcceptsFocus => this.IsCurrentScreen();
@@ -1148,6 +1193,10 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
             //this.AudioClock.Seek(CurrentTrack.CurrentTime);
             base.Update();
 
+            // Input Idle + Player actually not idle + Target idle state is FALSE + Last input idle time > idle_wait_time
+            if (!InputActive && !actualIdleState && !targetIdleState && Clock.CurrentTime - lastInputIdleTime > idle_wait_time)
+                targetIdleState = true;
+
             var currentTrack = musicController.CurrentTrack;
 
             if (currentTrack != prevTrack)
@@ -1189,8 +1238,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
             Beatmap.BindValueChanged(onBeatmapChanged, true);
             playerVisibility.Value = Plugins.PlayerVisibility.Visible;
 
-            showFunctionControlTemporary();
-            tryMakeActive(true);
+            targetIdleState = false;
         }
 
         public override bool OnExiting(ScreenExitEvent e)
@@ -1209,7 +1257,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
             Mods.Value = lastScreenMods;
 
             //锁定变更
-            lockButton.Bindable.Disabled = true;
+            suppressIdleStateChange.Value = true;
 
             //非背景层的动画
             foregroundLayer.ScaleTo(0, 300, Easing.OutQuint);
@@ -1286,33 +1334,9 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
         private bool okForHide => IsHovered
                                   && inputIdle.Value
                                   && (currentFunctionBar?.OkForHide() ?? false)
-                                  && !lockButton.Bindable.Value
-                                  && !lockButton.Bindable.Disabled
+                                  && !suppressIdleStateChange.Value
                                   && inputManager?.DraggedDrawable == null
                                   && inputManager?.FocusedDrawable == null;
-
-        private void tryMakeIdle(bool forceIdle)
-        {
-            if (!forceIdle && !okForHide)
-                return;
-
-            IsIdle = true;
-            applyBackgroundBrightness(true, idleBgDim.Value);
-        }
-
-        private void tryMakeActive(bool forceActive)
-        {
-            if (!IsIdle && !forceActive) return;
-
-            //如果界面已隐藏、不是强制显示并且已经锁定变更
-            if (!forceActive && lockButton.Bindable.Value) return;
-
-            IsIdle = false;
-
-            showFunctionControlTemporary();
-            currentFunctionBar?.Show();
-            applyBackgroundBrightness();
-        }
 
         #endregion
 
@@ -1332,11 +1356,10 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Screens.LLin
                 return true;
             }
 
-            if (IsIdle)
+            if (actualIdleState)
             {
-                lockButton.Bindable.Disabled = false;
-                lockButton.Bindable.Value = false;
-                tryMakeActive(true);
+                suppressIdleStateChange.Value = false;
+                targetIdleState = false;
 
                 return true;
             }

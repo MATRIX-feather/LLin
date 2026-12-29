@@ -25,7 +25,15 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Interfaces
 
         public IBindable<PlayerVisibility> Visibility { get; }
 
-        public IBindable<bool> IdleState { get; }
+        /// <summary>
+        /// Whether the input is idle ( No keyboard, mouse input in a while )
+        /// </summary>
+        public IBindable<bool> InputIdle { get; }
+
+        /// <summary>
+        /// Whether the player is idle, where we dim the background, and hide the function bar
+        /// </summary>
+        public IBindable<bool> PlayerIdle { get; }
 
         public IBindable<WorkingBeatmap> CurrentBeatmap { get; }
 

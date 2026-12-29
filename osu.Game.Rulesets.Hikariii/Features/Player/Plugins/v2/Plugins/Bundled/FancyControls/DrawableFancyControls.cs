@@ -97,7 +97,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
         [BackgroundDependencyLoader]
         private void load()
         {
-            playerIdle.BindTo(Player.IdleState);
+            playerIdle.BindTo(Player.PlayerIdle);
             playerIdle.BindValueChanged(v => idleStateChanged(v.NewValue));
 
             progressBar.OnSeek = target =>

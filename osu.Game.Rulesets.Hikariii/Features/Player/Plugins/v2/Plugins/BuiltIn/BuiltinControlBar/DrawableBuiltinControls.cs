@@ -83,7 +83,7 @@ public partial class DrawableBuiltinControls : DrawableHikariiiPlugin, IFunction
     [BackgroundDependencyLoader]
     private void load()
     {
-        playerIdle.BindTo(Player.IdleState);
+        playerIdle.BindTo(Player.PlayerIdle);
         playerVisibility.BindTo(Player.Visibility);
 
         playerIdle.BindValueChanged(v => idleStateChanged(v.NewValue));

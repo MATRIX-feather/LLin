@@ -56,7 +56,7 @@ namespace osu.Game.Rulesets.Hikariii.Features.Player.Plugins.v2.Plugins.Bundled.
 
         protected override void LoadComplete()
         {
-            playerIdle.BindTo(mvis.IdleState);
+            playerIdle.BindTo(mvis.PlayerIdle);
             base.LoadComplete();
         }
 
